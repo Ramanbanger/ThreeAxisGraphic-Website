@@ -1,0 +1,311 @@
+---
+import { Picture } from "astro:assets";
+
+/* A vehicle that turns as you scroll past it.
+
+   Nothing plays on its own. The video's currentTime is tied to how far
+   the panel has travelled through the viewport, so scrolling is what
+   moves the camera — you are turning the truck, not watching a clip.
+
+   Why it is encoded the way it is: the files in /public/media are cut
+   with a keyframe every five frames and no B-frames, so seeking to an
+   arbitrary time never has to decode far. A normal web encode
+   (keyframe every two seconds) scrubs in visible steps.
+
+   How it degrades, in order:
+     no JS          — the poster <img> is it. The <video> has no src
+                      until JS gives it one, so nothing downloads.
+     reduced motion — same: the video is never requested at all.
+     off screen     — not requested until the panel is within 600px.
+     failed decode  — the poster stays up; it is only ever uncovered
+                      once a real frame has been painted.
+
+   The poster is frame zero and the scrub is normalised so that the
+   panel's position at load is also frame zero, which means the swap
+   from poster to video is invisible. */
+
+interface Props {
+  /* Both live in /public/media/. The small one is what phones get. */
+  srcSm: string;
+  srcLg: string;
+  poster: ImageMetadata;
+  /* Describes the vehicle and the work — this is the accessible name
+     for the whole figure. */
+  alt: string;
+  /* Shown over the panel until the visitor scrubs it. */
+  hint?: string;
+  aspect?: string;
+  /* object-position for the cover crop. Poster and video get the
+     same value or they jump when the video is uncovered. */
+  focus?: string;
+  /* Fill the parent stage instead of holding an aspect ratio. */
+  fill?: boolean;
+  priority?: boolean;
+  sizes?: string;
+  widths?: number[];
+  class?: string;
+}
+
+const {
+  srcSm,
+  srcLg,
+  poster,
+  alt,
+  hint = "Scroll to turn it",
+  aspect = "16 / 9",
+  focus = "50% 50%",
+  fill = false,
+  priority = false,
+  sizes = "(min-width: 1152px) 1100px, 94vw",
+  widths = [640, 900, 1200, 1600],
+  class: className = "",
+} = Astro.props;
+---
+
+<figure
+  class:list={["sv", fill && "sv--fill", className]}
+  style={`--aspect:${aspect}; --focus:${focus}`}
+  data-scrub-video
+  data-src-sm={srcSm}
+  data-src-lg={srcLg}
+>
+  <div class="sv-stage">
+    <Picture
+      src={poster}
+      alt={alt}
+      widths={widths}
+      sizes={sizes}
+      formats={["avif", "webp"]}
+      fallbackFormat="webp"
+      loading={priority ? "eager" : "lazy"}
+      {...(priority ? { fetchpriority: "high" } : {})}
+      class="sv-poster"
+    />
+
+    <video
+      class="sv-video"
+      muted
+      playsinline
+      preload="none"
+      disablepictureinpicture
+      aria-hidden="true"
+      tabindex="-1"></video>
+
+    {
+      hint && (
+        <p class="sv-hint" aria-hidden="true">
+          <span class="sv-hint-mark">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M8 3v10M4.5 9.5L8 13l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          {hint}
+        </p>
+      )
+    }
+  </div>
+
+  <slot name="caption" />
+</figure>
+
+<style>
+  .sv-stage {
+    position: relative;
+    aspect-ratio: var(--aspect);
+    background-color: var(--color-void);
+    overflow: hidden;
+  }
+
+  .sv--fill,
+  .sv--fill .sv-stage {
+    height: 100%;
+  }
+  .sv--fill .sv-stage {
+    aspect-ratio: auto;
+  }
+
+  .sv-stage :global(.sv-poster),
+  .sv-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+  }
+
+  /* Uncovered only once a real frame exists behind it. */
+  .sv-video {
+    opacity: 0;
+    transition: opacity 300ms var(--ease-out-soft);
+  }
+  .sv[data-shown="true"] .sv-video {
+    opacity: 1;
+  }
+
+  .sv-hint {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    display: none;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--radius-pill);
+    background: rgb(0 0 0 / 0.55);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    font-family: var(--font-display);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink);
+    backdrop-filter: blur(6px);
+    transition: opacity 400ms var(--ease-out-soft);
+  }
+  /* Only ever shown once there is genuinely something to scrub. */
+  .sv[data-shown="true"] .sv-hint {
+    display: inline-flex;
+  }
+  .sv[data-scrubbed="true"] .sv-hint {
+    opacity: 0;
+  }
+
+  .sv-hint-mark svg {
+    display: block;
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+
+  @media (min-width: 640px) {
+    .sv-hint {
+      right: 1rem;
+      bottom: 1rem;
+    }
+  }
+</style>
+
+<script>
+  import {
+    onScroll,
+    onResize,
+    clamp01,
+    travel,
+    prefersReducedMotion,
+    saveData,
+  } from "../lib/scroll";
+
+  const SM_BREAKPOINT = 800;
+  /* Below roughly half a frame, a seek is not worth the decode. */
+  const MIN_STEP = 0.02;
+
+  function setup(fig: HTMLElement) {
+    const video = fig.querySelector<HTMLVideoElement>(".sv-video");
+    const srcSm = fig.dataset.srcSm;
+    const srcLg = fig.dataset.srcLg;
+    if (!video || !srcSm || !srcLg) return null;
+
+    /* Scroll-linked motion is still motion, and Data Saver is a direct
+       request not to pull a decorative video. Either one and the
+       poster is the whole component. */
+    if (prefersReducedMotion() || saveData()) return null;
+
+    let loaded = false;
+    let duration = 0;
+    /* Progress the panel already had at the moment it first loaded, so
+       whatever is on screen at load maps to frame zero. */
+    let origin: number | null = null;
+    /* The time we last asked the element for — not necessarily the
+       time it actually reached. See `update`. */
+    let wanted = -1;
+
+    const load = () => {
+      if (loaded) return;
+      loaded = true;
+      video.src = innerWidth >= SM_BREAKPOINT ? srcLg : srcSm;
+      video.preload = "auto";
+
+      video.addEventListener("loadedmetadata", () => {
+        duration = video.duration;
+        /* Some mobile browsers will not paint a frame until the
+           element has been through play(). Muted, so it is silent and
+           instant. */
+        video.play().then(
+          () => video.pause(),
+          () => {},
+        );
+        update();
+      });
+
+      /* `loadeddata` says the data arrived, not that anything was
+         drawn. On a phone in Low Power Mode it fires and the element
+         still paints nothing, so keying the reveal to it swaps a good
+         poster for a black rectangle. Wait for a real frame where the
+         browser can tell us about one. */
+      type RVFC = HTMLVideoElement & {
+        requestVideoFrameCallback?: (cb: () => void) => number;
+      };
+      const rvfc = (video as RVFC).requestVideoFrameCallback;
+      const reveal = () => {
+        fig.dataset.shown = "true";
+      };
+      if (rvfc) rvfc.call(video, reveal);
+      else video.addEventListener("loadeddata", reveal, { once: true });
+
+      video.load();
+    };
+
+    const update = () => {
+      if (!duration) return;
+      const p = travel(fig);
+      if (origin === null) origin = p < 0.95 ? p : 0;
+      /* Re-span the remaining travel over the whole clip. */
+      const eased = origin >= 1 ? p : clamp01((p - origin) / (1 - origin));
+      const t = eased * duration;
+
+      /* `wanted` is what we last asked the element for. Skipping on
+         that alone assumes every seek lands, and they do not: a
+         browser is free to release the decoder for a video that has
+         been sitting off screen, and the seek that follows is
+         dropped. The element then sits on an old frame while this
+         code believes it is current, and every later scroll falls
+         inside MIN_STEP of a number that no longer describes
+         anything — frozen picture, no error, looks like the scrub
+         "stopped working".
+
+         So: settle for the cheap check normally, but if the element
+         has come to rest somewhere other than where it was sent,
+         re-issue rather than trust the bookkeeping. */
+      const drifted =
+        !video.seeking && Math.abs(video.currentTime - wanted) > MIN_STEP * 3;
+      if (!drifted && Math.abs(t - wanted) < MIN_STEP) return;
+
+      wanted = t;
+      if (eased > 0.01) fig.dataset.scrubbed = "true";
+      video.currentTime = t;
+    };
+
+    /* Not requested at all until the panel is close to being seen. */
+    new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) load();
+      },
+      { rootMargin: "600px 0px" },
+    ).observe(fig);
+
+    /* A rotation changes both the viewport and the panel, so the
+       origin has to be taken again or every frame after it is off. */
+    onResize(() => {
+      origin = null;
+      wanted = -1;
+      update();
+    });
+
+    onScroll(update);
+    return true;
+  }
+
+  document
+    .querySelectorAll<HTMLElement>("[data-scrub-video]")
+    .forEach((fig) => setup(fig));
+</script>

@@ -1,0 +1,55 @@
+---
+/* A thin strip of vinyl running across a section break — the same
+   idea as the colour band down the edge of a swatch book. Pure CSS,
+   no images, no layout cost. */
+
+interface Props {
+  /* "wide" for a full-bleed break, "tight" for inside a section. */
+  weight?: "tight" | "wide";
+  class?: string;
+}
+const { weight = "tight", class: className = "" } = Astro.props;
+
+/* Ordered so the two darks bracket the two brights, and the
+   evergreen ties it back to the page. */
+const strip = [
+  "var(--color-vinyl-navy)",
+  "var(--color-evergreen)",
+  "var(--color-emerald)",
+  "var(--color-sage)",
+  "var(--color-lime)",
+  "var(--color-vinyl-yellow)",
+  "var(--color-vinyl-orange)",
+  "var(--color-vinyl-red)",
+];
+---
+
+<div
+  class={`swatch-rule ${weight === "wide" ? "is-wide" : ""} ${className}`}
+  role="presentation"
+>
+  {strip.map((c) => <span style={`background:${c}`} />)}
+</div>
+
+<style>
+  .swatch-rule {
+    display: flex;
+    width: 100%;
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+  }
+  .swatch-rule.is-wide { height: 10px; }
+
+  .swatch-rule > span {
+    flex: 1 1 0;
+    display: block;
+  }
+  /* The brights get a little more room than the darks, so the strip
+     reads as colour rather than as a dark bar with flecks in it. */
+  .swatch-rule > span:nth-child(1) { flex-grow: 0.7; }
+  .swatch-rule > span:nth-child(2) { flex-grow: 0.8; }
+  .swatch-rule > span:nth-child(5) { flex-grow: 1.35; }
+  .swatch-rule > span:nth-child(6) { flex-grow: 1.35; }
+  .swatch-rule > span:nth-child(7) { flex-grow: 1.2; }
+</style>

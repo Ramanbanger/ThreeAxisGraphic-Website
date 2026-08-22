@@ -1,0 +1,55 @@
+---
+/* Pill segmented control, as sat under the button in the
+   reference: a paper-2 track with one filled ink thumb. */
+
+interface Props {
+  items: string[];
+  active?: number;
+  name?: string;
+  class?: string;
+}
+
+const { items, active = 0, name = "segment", class: className = "" } = Astro.props;
+---
+
+<div
+  class={`inline-flex items-center gap-1 rounded-pill bg-paper-2 p-1 ${className}`}
+  role="tablist"
+  aria-label={name}
+>
+  {
+    items.map((item, i) => (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={i === active ? "true" : "false"}
+        class:list={[
+          "seg min-h-9 rounded-pill px-4 font-mono text-micro tracking-micro uppercase transition-colors duration-200",
+          i === active
+            ? "bg-ink text-paper"
+            : "text-ink-3 hover:text-ink",
+        ]}
+      >
+        {item}
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  // Local, dependency-free: move the filled thumb to the clicked tab.
+  document.querySelectorAll<HTMLElement>('[role="tablist"]').forEach((group) => {
+    group.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>(".seg");
+      if (!btn || !group.contains(btn)) return;
+      group.querySelectorAll<HTMLElement>(".seg").forEach((b) => {
+        const on = b === btn;
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        b.classList.toggle("bg-ink", on);
+        b.classList.toggle("text-paper", on);
+        b.classList.toggle("text-ink-3", !on);
+        b.classList.toggle("hover:text-ink", !on);
+      });
+    });
+  });
+</script>

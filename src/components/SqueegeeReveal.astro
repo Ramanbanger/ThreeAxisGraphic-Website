@@ -1,0 +1,115 @@
+---
+import WipeSlider from "./WipeSlider.astro";
+
+/* The squeegee, on its own — no headline, no header row.
+
+   Same interaction SqueegeeHero has always carried, lifted out so the
+   homepage can place it as a chapter of the story rather than as the
+   masthead. SqueegeeHero still wraps this for /lab/.
+
+   The checkbox is the whole no-JS story: it overrides --x, which the
+   slider only sets inline once JS is live. Turn JavaScript off and the
+   label still flips the panel between bare and finished. */
+
+interface Props {
+  before: ImageMetadata;
+  after: ImageMetadata;
+  beforeAlt: string;
+  afterAlt: string;
+  aspect?: string;
+  focus?: string;
+  priority?: boolean;
+  start?: number;
+  sizes?: string;
+  widths?: number[];
+  class?: string;
+}
+
+const {
+  before,
+  after,
+  beforeAlt,
+  afterAlt,
+  aspect = "3 / 2",
+  focus = "50% 50%",
+  priority = false,
+  start = 52,
+  sizes = "(min-width: 1152px) 1100px, 94vw",
+  widths = [640, 900, 1200, 1600, 2200],
+  class: className = "",
+} = Astro.props;
+
+const uid = `sqr-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<div class:list={["sqr", className]}>
+  <input type="checkbox" id={`${uid}-toggle`} class="sqr-check peer sr-only" />
+
+  <div class="sqr-wrap">
+    <WipeSlider
+      before={before}
+      after={after}
+      beforeAlt={beforeAlt}
+      afterAlt={afterAlt}
+      aspect={aspect}
+      focus={focus}
+      priority={priority}
+      start={start}
+      sizes={sizes}
+      widths={widths}
+    />
+  </div>
+
+  <div class="sqr-toggle-row">
+    <label for={`${uid}-toggle`} class="sqr-label">
+      <span class="sqr-label-off">Show it applied</span>
+      <span class="sqr-label-on">Show the bare panel</span>
+    </label>
+  </div>
+</div>
+
+<style>
+  .sqr-check:checked ~ .sqr-wrap :global(.ws) {
+    --x: 100%;
+  }
+
+  .sqr-toggle-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 1rem;
+  }
+
+  .sqr-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border: 1px solid var(--color-line-2);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-2);
+    cursor: pointer;
+  }
+  .sqr-label:hover {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+  .sqr-check:focus-visible ~ .sqr-wrap {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 3px;
+  }
+
+  .sqr-label-on {
+    display: none;
+  }
+  .sqr-check:checked ~ .sqr-toggle-row .sqr-label-on {
+    display: inline;
+  }
+  .sqr-check:checked ~ .sqr-toggle-row .sqr-label-off {
+    display: none;
+  }
+</style>

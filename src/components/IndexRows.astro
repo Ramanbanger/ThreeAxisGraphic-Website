@@ -1,0 +1,190 @@
+---
+import { Picture } from "astro:assets";
+
+/* The way off this page.
+
+   Rows, not cards: a number, a name in display serif, a hairline
+   between. The thumbnail is not sitting in a box waiting to be
+   looked at — it is absent until you point at the row, and then it
+   rises on the right where there was empty space a moment ago.
+
+   Touch has no hover, so below the pointer breakpoint the thumbnail
+   is simply never shown and the rows stand on their own. */
+
+interface Props {
+  items: {
+    href: string;
+    n: string;
+    title: string;
+    line: string;
+    image: ImageMetadata;
+    alt: string;
+  }[];
+  class?: string;
+}
+
+const { items, class: className = "" } = Astro.props;
+---
+
+<ul class:list={["ix", className]}>
+  {
+    items.map((it) => (
+      <li class="ix-row">
+        <a class="ix-link" href={it.href}>
+          <span class="ix-n u-label">{it.n}</span>
+          <span class="ix-title u-serif">{it.title}</span>
+          <span class="ix-line">{it.line}</span>
+          <span class="ix-go" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <path d="M4 12h15M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+
+          <span class="ix-thumb" aria-hidden="true">
+            <Picture
+              src={it.image}
+              alt=""
+              widths={[240, 380, 520]}
+              sizes="320px"
+              formats={["avif", "webp"]}
+              fallbackFormat="webp"
+              loading="lazy"
+              class="ix-img"
+            />
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .ix {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .ix-row {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .ix-link {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+    grid-template-areas:
+      "n title go"
+      ".  line  go";
+    align-items: baseline;
+    column-gap: clamp(1rem, 3vw, 2.5rem);
+    padding-block: clamp(1.5rem, 3.4vw, 2.75rem);
+    color: var(--color-ink-2);
+    transition: color 400ms var(--ease-out-soft);
+  }
+  .ix-link:hover {
+    color: var(--color-ink);
+  }
+
+  .ix-n {
+    grid-area: n;
+    color: var(--color-ink-4);
+  }
+
+  .ix-title {
+    grid-area: title;
+    font-size: clamp(1.75rem, 4.4vw, 3.5rem);
+    line-height: 1;
+    color: var(--color-ink);
+    transition: transform 500ms var(--ease-cinema);
+  }
+  .ix-link:hover .ix-title {
+    transform: translateX(clamp(0.5rem, 1.4vw, 1.25rem));
+  }
+
+  .ix-line {
+    grid-area: line;
+    margin-top: 0.85rem;
+    max-width: 34rem;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    color: var(--color-ink-3);
+  }
+
+  .ix-go {
+    grid-area: go;
+    align-self: center;
+    color: var(--color-ink-4);
+    transition:
+      transform 500ms var(--ease-cinema),
+      color 400ms var(--ease-out-soft);
+  }
+  .ix-go svg {
+    display: block;
+    width: clamp(1.5rem, 2.4vw, 2.25rem);
+    height: clamp(1.5rem, 2.4vw, 2.25rem);
+  }
+  .ix-link:hover .ix-go {
+    color: var(--color-ink);
+    transform: translateX(0.5rem);
+  }
+
+  .ix-link:focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 4px;
+  }
+
+  /* The thumbnail only exists for a pointer. */
+  .ix-thumb {
+    display: none;
+  }
+
+  @media (hover: hover) and (min-width: 1000px) {
+    .ix-thumb {
+      position: absolute;
+      /* Clear of the longest title on the left and of the arrow on
+         the right — it fills the gap between them, which is the only
+         reason it is allowed to appear at all. */
+      right: clamp(3.5rem, 7vw, 6.5rem);
+      top: 50%;
+      display: block;
+      width: 16rem;
+      height: 10rem;
+      overflow: hidden;
+      background-color: var(--color-void);
+      opacity: 0;
+      transform: translateY(-38%) scale(0.96);
+      transition:
+        opacity 450ms var(--ease-cinema),
+        transform 650ms var(--ease-cinema);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .ix-thumb :global(.ix-img) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .ix-link:hover .ix-thumb,
+    .ix-link:focus-visible .ix-thumb {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ix-link:hover .ix-title,
+    .ix-link:hover .ix-go {
+      transform: none;
+    }
+    .ix-thumb {
+      transition: opacity 120ms linear;
+    }
+    .ix-link:hover .ix-thumb,
+    .ix-link:focus-visible .ix-thumb {
+      transform: translateY(-50%);
+    }
+  }
+</style>

@@ -1,0 +1,250 @@
+---
+import { getCollection, render } from "astro:content";
+import { getImage } from "astro:assets";
+import { Picture } from "astro:assets";
+import Layout from "../../layouts/Layout.astro";
+import Button from "../../components/Button.astro";
+import ProjectCard from "../../components/ProjectCard.astro";
+import { SERVICE_LABELS } from "../../content.config";
+
+export async function getStaticPaths() {
+  const projects = await getCollection("projects");
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const d = project.data;
+
+const hero = d.images.find((i) => i.view === "after") ?? d.images[0];
+
+/* No project has a hand-written summary yet, so compose a real one
+   from the fields rather than shipping an empty meta description. */
+const metaDescription =
+  d.summary ??
+  [
+    d.service ? SERVICE_LABELS[d.service] : "Vehicle graphics",
+    d.vehicleType ? `on a ${d.vehicleType.toLowerCase()}` : null,
+    d.client ? `for ${d.client}` : null,
+    `installed in ${d.location ?? "Ottawa, ON"}.`,
+    "See the before and after.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+/* Per-project OG card: the finished vehicle beats a generic one. */
+const ogCard = hero
+  ? await getImage({ src: hero.src, width: 1200, height: 630, fit: "cover", format: "jpeg" })
+  : null;
+const gallery = d.images.filter((i) => i !== hero);
+
+/* Only rows the shop has actually confirmed. A blank field is
+   left out entirely rather than shown as an empty or guessed value. */
+const specs = (
+  [
+    ["Client", d.client],
+    ["Vehicle", d.vehicleType],
+    ["Service", d.service ? SERVICE_LABELS[d.service] : undefined],
+    ["Vinyl", d.vinyl],
+    ["Coverage", d.coveragePercent !== undefined ? `${d.coveragePercent}%` : undefined],
+    ["Installed", d.installYear !== undefined ? String(d.installYear) : undefined],
+    ["Location", d.location],
+  ] as const
+).filter((row): row is readonly [string, string] => Boolean(row[1]));
+
+/* Related: same service first, then anything else, newest first. */
+const others = (await getCollection("projects"))
+  .filter((p) => p.id !== project.id)
+  .sort((a, b) => {
+    const s = Number(b.data.service === d.service) - Number(a.data.service === d.service);
+    return s !== 0 ? s : (b.data.installYear ?? 0) - (a.data.installYear ?? 0);
+  })
+  .slice(0, 3);
+---
+
+<Layout
+  title={`${d.title} · Three Axis Graphics`}
+  description={metaDescription}
+  ogImage={ogCard?.src}
+  ogType="article"
+>
+  <main class="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+    <a
+      href="/work/"
+      class="font-mono text-micro tracking-micro text-ink-3 uppercase hover:text-lime"
+    >
+      ← All work
+    </a>
+
+    <header class="mt-10 grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
+      <div>
+        {
+          d.service && (
+            <p class="font-mono text-micro tracking-micro text-emerald uppercase">
+              {SERVICE_LABELS[d.service]}
+            </p>
+          )
+        }
+        <h1 class="mt-5 text-h1">{d.title}</h1>
+      </div>
+      {d.summary && <p class="max-w-md text-body text-ink-2 lg:pb-2">{d.summary}</p>}
+    </header>
+
+    <!-- Hero photo: always inside an evergreen panel, never on paper. -->
+    <div class="u-panel mt-12">
+      {
+        hero ? (
+          <Picture
+            src={hero.src}
+            alt={hero.alt}
+            widths={[640, 1024, 1600, 2000]}
+            sizes="(min-width: 1152px) 1100px, 100vw"
+            formats={["avif", "webp"]}
+            fallbackFormat="webp"
+            class="aspect-[16/10] w-full object-cover sm:aspect-[21/9]"
+          />
+        ) : (
+          <div class="flex aspect-[16/10] w-full items-end bg-paper-2 p-6 sm:aspect-[21/9]">
+            <span class="font-mono text-micro tracking-micro text-on-dark-3 uppercase">
+              Photo slot
+            </span>
+          </div>
+        )
+      }
+    </div>
+
+    <div class="mt-14 grid gap-12 lg:grid-cols-[1fr_18rem] lg:gap-16">
+      <!-- Longer notes from the markdown body -->
+      <div class="prose-shop max-w-2xl">
+        <Content />
+      </div>
+
+      <aside class="lg:sticky lg:top-10 lg:self-start">
+        <h2 class="u-label">Spec</h2>
+        <dl class="mt-4 border-t border-line">
+          {
+            specs.map(([k, v]) => (
+              <div class="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+                <dt class="font-mono text-micro tracking-micro text-ink-4 uppercase">
+                  {k}
+                </dt>
+                <dd class="text-right font-mono text-micro tracking-micro text-ink-2 uppercase">
+                  {v}
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+        <div class="mt-8">
+          <Button href="tel:+15199815525" variant="accent" class="w-full">
+            Call the shop
+          </Button>
+        </div>
+      </aside>
+    </div>
+
+    {
+      gallery.length > 0 && (
+        <section class="mt-20">
+          <h2 class="u-label">More from this job</h2>
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            {gallery.map((img) => (
+              <figure class="u-panel">
+                <Picture
+                  src={img.src}
+                  alt={img.alt}
+                  widths={[400, 800, 1200]}
+                  sizes="(min-width: 640px) 50vw, 100vw"
+                  formats={["avif", "webp"]}
+                  fallbackFormat="webp"
+                  class="aspect-[4/3] w-full object-cover"
+                />
+                {img.caption && (
+                  <figcaption class="px-5 py-3 font-mono text-micro tracking-micro text-on-dark-3 uppercase">
+                    {img.caption}
+                  </figcaption>
+                )}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      others.length > 0 && (
+        <section class="mt-24 border-t border-line pt-12">
+          <h2 class="text-h3">More work</h2>
+          <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((p) => (
+              <ProjectCard
+                title={p.data.title}
+                service={p.data.service ? SERVICE_LABELS[p.data.service] : undefined}
+                client={p.data.client}
+                vehicleType={p.data.vehicleType}%` : undefined}
+                year={p.data.installYear}
+                location={p.data.location}
+                href={`/work/${p.id}/`}
+                views={[
+                  {
+                    label: "After",
+                    image: p.data.images[0]?.src,
+                    alt: p.data.images[0]?.alt ?? "",
+                  },
+                ]}
+              />
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </main>
+</Layout>
+
+<style>
+  /* Body copy from markdown — two families only, generous rhythm. */
+  .prose-shop :global(h2) {
+    font-size: var(--text-h3);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .prose-shop :global(h3) {
+    font-size: var(--text-h4);
+    margin-top: 2rem;
+    margin-bottom: 0.5rem;
+  }
+  .prose-shop :global(p) {
+    font-size: var(--text-body);
+    line-height: 1.7;
+    color: var(--color-ink-2);
+    margin-bottom: 1.25rem;
+  }
+  .prose-shop :global(ul),
+  .prose-shop :global(ol) {
+    margin: 0 0 1.25rem 1.1rem;
+    color: var(--color-ink-2);
+    line-height: 1.7;
+  }
+  .prose-shop :global(li) {
+    margin-bottom: 0.4rem;
+  }
+  .prose-shop :global(ul) { list-style: disc; }
+  .prose-shop :global(ol) { list-style: decimal; }
+  .prose-shop :global(a) {
+    color: var(--color-emerald);
+    text-underline-offset: 3px;
+    text-decoration: underline;
+  }
+  .prose-shop :global(strong) { color: var(--color-ink); }
+  .prose-shop :global(blockquote) {
+    border-left: 2px solid var(--color-lime);
+    padding-left: 1.25rem;
+    margin: 0 0 1.25rem;
+    color: var(--color-ink-2);
+  }
+</style>

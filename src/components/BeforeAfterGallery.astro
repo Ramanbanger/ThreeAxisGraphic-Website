@@ -1,0 +1,151 @@
+---
+import { getCollection } from "astro:content";
+import WipeSlider from "./WipeSlider.astro";
+import { SERVICE_LABELS } from "../content.config";
+
+/* Every job that has a real clean plate gets its own wipe, laid out in
+   a row you scroll across. Jobs without a before photo are skipped —
+   there is nothing to wipe from. */
+
+interface Props {
+  aspect?: string;
+}
+const { aspect = "4 / 3" } = Astro.props;
+
+const projects = await getCollection("projects");
+
+const pairs = projects
+  .map((p) => {
+    const before = p.data.images.find((i) => i.view === "before");
+    const after = p.data.images.find((i) => i.view === "after");
+    return before && after ? { p, before, after } : null;
+  })
+  .filter((x): x is NonNullable<typeof x> => x !== null)
+  .sort((a, b) => a.p.data.title.localeCompare(b.p.data.title));
+
+const skipped = projects.length - pairs.length;
+---
+
+<section class="ba">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="u-label text-emerald">Before &amp; after</p>
+      <h2 class="mt-4 text-h2">Drag to apply</h2>
+      <p class="mt-4 max-w-lg text-body text-ink-2">
+        Every one of these left our shop. Pull the handle across to put the
+        graphics on yourself.
+      </p>
+    </div>
+
+    <div class="ba-nav">
+      <button type="button" class="ba-arrow" data-ba-prev aria-label="Previous">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M12 4l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button type="button" class="ba-arrow" data-ba-next aria-label="Next">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M8 4l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <ul class="ba-track" data-ba-track tabindex="0" aria-label="Before and after, one per job">
+    {
+      pairs.map(({ p, before, after }, i) => (
+        <li class="ba-item">
+          <WipeSlider
+            before={before.src}
+            after={after.src}
+            beforeAlt={before.alt}
+            afterAlt={after.alt}
+            label={p.data.client ?? p.data.title}
+            sublabel={p.data.service ? SERVICE_LABELS[p.data.service] : p.data.vehicleType}
+            href={`/work/${p.id}/`}
+            aspect={aspect}
+            start={i % 2 === 0 ? 52 : 46}
+          />
+        </li>
+      ))
+    }
+  </ul>
+
+  <p class="mt-5 font-mono text-micro tracking-micro text-ink-4 uppercase">
+    {pairs.length} jobs with a clean plate{skipped > 0 && ` · ${skipped} without one, not shown`}
+  </p>
+</section>
+
+<style>
+  .ba-nav { display: flex; gap: 0.5rem; }
+  .ba-arrow {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--color-line-2);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink-2);
+    transition: border-color 180ms var(--ease-out-soft), color 180ms var(--ease-out-soft);
+  }
+  .ba-arrow:hover { border-color: var(--color-evergreen); color: var(--color-evergreen); }
+  .ba-arrow svg { width: 1.15rem; height: 1.15rem; }
+  .ba-arrow[disabled] { opacity: 0.35; pointer-events: none; }
+
+  .ba-track {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    /* Sideways scroll is the gallery's gesture. */
+    overscroll-behavior-x: contain;
+  }
+  .ba-item {
+    flex: 0 0 clamp(17rem, 78vw, 30rem);
+    scroll-snap-align: center;
+  }
+  @media (min-width: 1024px) {
+    .ba-item { flex-basis: clamp(22rem, 32vw, 28rem); }
+    .ba-item:first-child { scroll-snap-align: start; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ba-track { scroll-behavior: auto; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-ba-track]").forEach((track) => {
+    const root = track.closest("section");
+    if (!root) return;
+    const prev = root.querySelector<HTMLElement>("[data-ba-prev]");
+    const next = root.querySelector<HTMLElement>("[data-ba-next]");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const step = () => {
+      const item = track.querySelector<HTMLElement>(".ba-item");
+      return item ? item.getBoundingClientRect().width + 16 : track.clientWidth * 0.8;
+    };
+
+    const go = (dir: number) =>
+      track.scrollBy({
+        left: dir * step(),
+        behavior: reduced ? "auto" : "smooth",
+      });
+
+    prev?.addEventListener("click", () => go(-1));
+    next?.addEventListener("click", () => go(1));
+
+    const sync = () => {
+      const max = track.scrollWidth - track.clientWidth - 2;
+      prev?.toggleAttribute("disabled", track.scrollLeft <= 2);
+      next?.toggleAttribute("disabled", track.scrollLeft >= max);
+    };
+    track.addEventListener("scroll", sync, { passive: true });
+    new ResizeObserver(sync).observe(track);
+    sync();
+  });
+</script>

@@ -1,0 +1,59 @@
+---
+import Layout from "../layouts/Layout.astro";
+import SqueegeeHero from "../components/SqueegeeHero.astro";
+import BeforeAfterGallery from "../components/BeforeAfterGallery.astro";
+import before from "../assets/projects/trust-construction-hood/before.jpg";
+import after from "../assets/projects/trust-construction-hood/after.jpg";
+
+/* Test bench for the squeegee. Not linked from anywhere. */
+const checks = [
+  ["Desktop wipe", "Drag anywhere across a photo — the edge follows and the graphics come on in one clean pass."],
+  ["Handle", "The lime handle can be grabbed directly; it works on every input type."],
+  ["Phone", "Drag the handle to wipe. Swipe anywhere else sideways and the gallery scrolls instead — the wipe must not steal that gesture."],
+  ["Gallery", "Scroll or use the arrows to move across all 11 jobs. Each keeps its own wipe position."],
+  ["Keyboard", "Tab to a slider, then arrow keys / Home / End move the wipe."],
+  ["Hero toggle", "Flips between bare panel and finished work, and still works with JavaScript disabled."],
+  ["No JS", "Disable JavaScript and reload: every wipe sits at its start position, the hero toggle still flips it."],
+  ["Reduced motion", "Arrow scrolling jumps instead of gliding; nothing else changes, since dragging is direct manipulation."],
+];
+---
+
+<Layout noindex title="Lab · Squeegee" description="Test bench for the squeegee interaction.">
+  <main class="mx-auto max-w-6xl px-5 pt-10 pb-32 sm:px-8">
+    <SqueegeeHero
+      eyebrow="Vehicle graphics · Ottawa, Ontario"
+      headline="We put your name"
+      headlineAlt="on the road."
+      blurb="Pull the handle across the panel below — the graphics go on in one clean pass."
+      before={before}
+      after={after}
+      beforeAlt="Bare black minivan hood before the decal was applied"
+      afterAlt="Cut vinyl TRUST Construction and Renovations logo applied to the hood of a black minivan"
+    />
+
+    <div class="mt-28">
+      <BeforeAfterGallery />
+    </div>
+
+    <section class="mt-24 border-t border-line pt-12">
+      <p class="u-label text-emerald">Lab · not linked from the site</p>
+      <h2 class="mt-4 text-h2">What to test</h2>
+      <p class="mt-5 max-w-xl text-body text-ink-2">
+        Standing in for Rasoli until an aligned clean plate of the box truck
+        exists — the pair here is the TRUST Construction hood. Swapping is two
+        import lines.
+      </p>
+
+      <dl class="mt-10 border-t border-line">
+        {
+          checks.map(([k, v]) => (
+            <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[9rem_1fr] sm:gap-6">
+              <dt class="font-mono text-micro tracking-micro text-ink-3 uppercase">{k}</dt>
+              <dd class="text-body text-ink-2">{v}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+  </main>
+</Layout>

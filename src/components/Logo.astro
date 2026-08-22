@@ -1,0 +1,76 @@
+---
+import { Image } from "astro:assets";
+
+/* The real logo drops in at src/assets/brand/logo.(svg|png|webp|jpg).
+   Nothing else needs changing — this picks it up automatically and the
+   typographic lockup below stops being used. Until then the lockup
+   keeps the brand legible rather than shipping a broken image. */
+const found = import.meta.glob<{ default: ImageMetadata }>(
+  "../assets/brand/logo.{svg,png,webp,jpg,jpeg}",
+  { eager: true },
+);
+const logo = Object.values(found)[0]?.default;
+
+interface Props {
+  /* Rendered height in px. */
+  height?: number;
+  /* Show "Three Axis Graphics" under the 3AG mark. */
+  withWordmark?: boolean;
+  class?: string;
+}
+
+const { height = 32, withWordmark = false, class: className = "" } = Astro.props;
+---
+
+{
+  logo ? (
+    <Image
+      src={logo}
+      alt="Three Axis Graphics"
+      height={height}
+      width={Math.round(height * (logo.width / logo.height))}
+      loading="eager"
+      class={`block w-auto ${className}`}
+      style={`height:${height}px`}
+    />
+  ) : (
+    <span class={`logo-fallback ${className}`} style={`--h:${height}px`}>
+      <span class="logo-mark" aria-hidden="true">3AG</span>
+      <span class:list={["logo-word", !withWordmark && "sr-only"]}>
+        Three Axis Graphics
+      </span>
+    </span>
+  )
+}
+
+<style>
+  /* Stacked, centred and set in the display serif — the same shape
+     a coachbuilder's plate takes, and it holds its own against a
+     full-bleed photograph in a way an inline lockup does not. */
+  .logo-fallback {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.34em;
+    line-height: 1;
+  }
+  .logo-mark {
+    font-family: var(--font-serif);
+    font-size: calc(var(--h) * 0.72);
+    font-weight: 300;
+    letter-spacing: 0.09em;
+    /* Optical: the tracking pushes the block right, so pull it back. */
+    text-indent: 0.09em;
+    color: var(--color-ink);
+  }
+  .logo-word {
+    font-family: var(--font-display);
+    font-size: max(0.5625rem, calc(var(--h) * 0.2));
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+    white-space: nowrap;
+  }
+</style>

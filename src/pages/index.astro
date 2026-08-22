@@ -1,0 +1,653 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { site } from "../lib/site";
+import SiteHeader from "../components/SiteHeader.astro";
+import Cinema from "../components/Cinema.astro";
+import Lockup from "../components/Lockup.astro";
+import Collage from "../components/Collage.astro";
+import IndexRows from "../components/IndexRows.astro";
+import HScroll from "../components/HScroll.astro";
+import MapPanel from "../components/MapPanel.astro";
+import ScrubVideo from "../components/ScrubVideo.astro";
+import StoryShot from "../components/StoryShot.astro";
+import SqueegeeReveal from "../components/SqueegeeReveal.astro";
+import Button from "../components/Button.astro";
+import StickyCall from "../components/StickyCall.astro";
+
+/* The landing page is a reel, not a document.
+
+   Every section is one photograph running the full width of the
+   screen with a short line of type sitting directly on it. There are
+   no cards, no rounded panels and no two-column blocks of prose —
+   those were the "boxes" and the empty gutters between them.
+
+   The rule that replaces them: a section gets a picture, a lockup of
+   at most eight words, and at most one micro caption. Anything that
+   needs a paragraph goes to the page that is about it, reached from
+   the index at the bottom. */
+
+import wipeBefore from "../assets/projects/rasoli-mobile-tire-box-truck/before.jpg";
+import wipeAfter from "../assets/projects/rasoli-mobile-tire-box-truck/after.jpg";
+
+import rasoliPoster from "../assets/story/rasoli-orbit-poster.jpg";
+import jhPoster from "../assets/story/jh-dolly-poster.jpg";
+
+import vinylRolls from "../assets/story/vinyl-rolls.jpg";
+import plotter from "../assets/story/plotter.jpg";
+import installKit from "../assets/story/install-kit.jpg";
+
+import cTechBoxTruck from "../assets/story/c-tech-box-truck.jpg";
+import anyoVan from "../assets/story/anyo-van.jpg";
+import cTech1 from "../assets/story/c-tech-angle-1.jpg";
+import cTech2 from "../assets/story/c-tech-angle-2.jpg";
+import cTech3 from "../assets/story/c-tech-angle-3.jpg";
+import cTech4 from "../assets/story/c-tech-angle-4.jpg";
+
+import ironHawkTruck from "../assets/story/iron-hawk-truck.jpg";
+import ironHawkDoor from "../assets/story/iron-hawk-door.jpg";
+import vvDoor from "../assets/story/visionary-voices-door.jpg";
+
+import sinisterCivic from "../assets/story/sinister-civic.jpg";
+import jhPickup from "../assets/story/jh-pickup.jpg";
+import swatchFan from "../assets/story/swatch-fan.jpg";
+import rasoliStill from "../assets/story/rasoli-box-truck.jpg";
+import vvSuv from "../assets/story/visionary-voices-suv.jpg";
+
+const TEL = site.tel;
+
+/* Every frame from the shoot, hung in one run. Widths alternate by
+   the shape of the shot so the wall has a rhythm rather than a
+   uniform stride — a detail crop earns a narrow panel, a whole
+   vehicle earns a wide one. */
+const wall = [
+  { src: rasoliStill, alt: "White cube van with a yellow printed wrap across the box advertising mobile tire services", caption: "Rasoli Mobile Tire", sub: "Cube van · Full printed box", size: "wide" as const },
+  { src: ironHawkDoor, alt: "Printed eagle graphic and Iron Hawk lettering applied to the cab door of a white truck", caption: "Iron Hawk", sub: "Contour cut · Gold and blue", size: "tall" as const, focus: "55% 45%" },
+  { src: cTechBoxTruck, alt: "Yellow and black printed wrap across the box of a white cube van for a home renovation contractor", caption: "C-Tech Builders", sub: "Cube van · Full printed box", size: "wide" as const },
+  { src: vvDoor, alt: "Close view of white cut vinyl lettering and a web address decal on a black door", caption: "Visionary Voices", sub: "No print · Film colour only", size: "tall" as const, focus: "45% 50%" },
+  { src: jhPickup, alt: "White crew-cab pickup carrying blue JH Contracting door decals, parked under a garage light", caption: "JH Contracting", sub: "F-150 · Cut vinyl doors", size: "wide" as const },
+  { src: plotter, alt: "A large-format plotter blade tracking a cut line through yellow vinyl on the roll", caption: "The cut", sub: "Plotter · Contour cut", size: "tall" as const, focus: "60% 50%" },
+  { src: anyoVan, alt: "Navy minivan with white cut vinyl graphics and a youth programme wordmark along the sliding door", caption: "Opportunity Vends", sub: "Minivan · Partial wrap", size: "wide" as const },
+  { src: swatchFan, alt: "Fanned vinyl wrapping film colour swatch book showing the full colour range", caption: "The swatch book", sub: "Physical, in your hands", size: "tall" as const },
+  { src: sinisterCivic, alt: "White sedan with a red splatter graphic running from the front bumper along the driver side", caption: "Sinister", sub: "Honda Civic · Custom side graphics", size: "wide" as const },
+  { src: ironHawkTruck, alt: "White box truck parked under the low ceiling of a garage, cab door carrying the Iron Hawk decal", caption: "Iron Hawk", sub: "Cab doors · Cut vinyl", size: "tall" as const },
+  { src: cTech1, alt: "Driver side of a white box truck carrying a yellow C-Tech Builders wrap", caption: "One truck, four sides", sub: "01 — 04", size: "wide" as const },
+  { src: cTech2, alt: "Rear three-quarter view of the same box truck, wrap continuing across the corner", caption: "One truck, four sides", sub: "02 — 04", size: "wide" as const },
+  { src: cTech3, alt: "Passenger side of the same box truck with the matching yellow wrap panel", caption: "One truck, four sides", sub: "03 — 04", size: "wide" as const },
+  { src: cTech4, alt: "Rear doors of the box truck with the services list and phone number", caption: "One truck, four sides", sub: "04 — 04", size: "wide" as const },
+  { src: vvSuv, alt: "Black compact SUV with white cut vinyl lettering and a circular logo along the front door", caption: "Visionary Voices", sub: "Compact SUV · Cut vinyl", size: "wide" as const },
+  { src: installKit, alt: "Squeegee, blade, masking tape, gloves and heat gun laid out on a cutting mat", caption: "The kit", sub: "Squeegee · blade · heat", size: "tall" as const },
+  { src: vinylRolls, alt: "A wall of vinyl film rolls standing side by side in blue, red, black, yellow, green, white and silver", caption: "The rack", sub: "Cast film · 128 colours", size: "wide" as const },
+];
+---
+
+<Layout
+  title="Vehicle wraps & graphics in Ottawa · Three Axis Graphics"
+  description="Cut vinyl decals, rear window graphics, partial and full printed wraps for vehicles, trailers and box trucks. Installed in-shop in Ottawa, Ontario."
+>
+  <main class="page">
+    <!-- ============ 00 · Hero ============ -->
+    <div class="hero">
+      <SiteHeader tel={TEL} current="/" overlay />
+
+      <!-- The lockup sits low on purpose: the middle of this frame is
+           a lit yellow wrap, and the floor beneath it is the only part
+           of the shot that will hold white type without being dimmed
+           into uselessness. -->
+      <Cinema
+        height="screen"
+        place="bottom-center"
+        scrim="bottom"
+        dim={0.22}
+        bleed={false}
+      >
+        <ScrubVideo
+          slot="media"
+          fill
+          srcSm="/media/rasoli-orbit-854.mp4"
+          srcLg="/media/rasoli-orbit-1280.mp4"
+          poster={rasoliPoster}
+          alt="White cube van with a yellow printed wrap across the box advertising mobile tire services, turning slowly under studio light"
+          hint=""
+          focus="42% 50%"
+          priority
+          sizes="100vw"
+          widths={[900, 1300, 1800, 2400]}
+        />
+
+        <div class="hero-body">
+          <Lockup
+            as="h1"
+            size="cinema"
+            align="center"
+            script="We put your name"
+            caps="On the road"
+          />
+          <!-- Under the lockup rather than above it: this is the one
+               band of the frame the scrim reaches. -->
+          <p class="u-label hero-sub">
+            Cut vinyl · Printed wraps · Fleet lettering · Ottawa, Ontario
+          </p>
+        </div>
+      </Cinema>
+
+      <p class="hero-cue u-label" aria-hidden="true">Scroll</p>
+    </div>
+
+    <!-- ============ 01 · Statement over the plotter ============ -->
+    <Cinema height="tall" place="left" scrim="left" dim={0.25} bleed={false} class="sec">
+      <StoryShot
+        slot="media"
+        fill
+        src={plotter}
+        alt="A large-format plotter blade tracking a cut line through yellow vinyl on the roll"
+        focus="60% 50%"
+        sizes="100vw"
+        widths={[900, 1300, 1800]}
+      />
+      <div class="hold">
+        <p class="u-statement">
+          Cut vinyl, printed wraps and fleet lettering. Drawn, printed,
+          weeded and applied under one roof in Ottawa.
+        </p>
+        <p class="u-label mt-8">In-house · Nothing farmed out</p>
+      </div>
+    </Cinema>
+
+    <!-- ============ 02 · The collage ============ -->
+    <section class="sec sec--pad">
+      <div class="wrap">
+        <Lockup
+          eyebrow="Recent work"
+          script="Every panel"
+          caps="Accounted for"
+          size="d1"
+          align="center"
+        />
+      </div>
+
+      <div class="wrap wrap--loose mt-16 sm:mt-24">
+        <Collage
+          items={[
+            {
+              src: ironHawkDoor,
+              alt: "Printed eagle graphic and Iron Hawk lettering applied to the cab door of a white truck",
+              focus: "55% 45%",
+            },
+            {
+              src: cTechBoxTruck,
+              alt: "Yellow and black printed wrap across the box of a white cube van for a home renovation contractor",
+              focus: "50% 50%",
+            },
+            {
+              src: vvDoor,
+              alt: "Close view of white cut vinyl lettering and a web address decal on a black door",
+              focus: "45% 50%",
+            },
+          ]}
+        />
+      </div>
+    </section>
+
+    <!-- ============ 03 · Fleet, full bleed ============ -->
+    <Cinema height="tall" place="bottom-left" scrim="bottom" bleed={false} class="sec">
+      <StoryShot
+        slot="media"
+        fill
+        src={anyoVan}
+        alt="Navy minivan with white cut vinyl graphics and a youth programme wordmark along the sliding door"
+        focus="50% 55%"
+        sizes="100vw"
+        widths={[900, 1300, 1800, 2400]}
+      />
+      <div class="hold">
+        <Lockup
+          script="Specced once,"
+          caps="Repeated six times"
+          size="h1"
+          align="left"
+        />
+        <p class="u-label mt-7">Fleet · Same film, same placement, every unit</p>
+      </div>
+    </Cinema>
+
+    <!-- ============ 03b · The wall, running sideways ============ -->
+    <section class="sec sec--pad sec--pad-b0">
+      <div class="wrap">
+        <Lockup
+          eyebrow="The wall"
+          script="Everything that"
+          caps="Left the shop"
+          size="d1"
+          align="center"
+        />
+      </div>
+    </section>
+
+    <HScroll items={wall} />
+
+    <!-- ============ 04 · The squeegee ============ -->
+    <section class="sec sec--pad">
+      <div class="wrap">
+        <div class="sq">
+          <div class="sq-copy">
+            <Lockup
+              eyebrow="Try it"
+              script="The whole job,"
+              caps="In one pass"
+              size="h1"
+              align="left"
+            />
+            <p class="mt-8 max-w-sm text-body text-ink-3">
+              Drag the handle. Bare panel on one side of the edge, finished
+              graphics on the other — the whole job, in one pass.
+            </p>
+          </div>
+
+          <div class="sq-stage">
+            <SqueegeeReveal
+              before={wipeBefore}
+              after={wipeAfter}
+              beforeAlt="Bare white cube van box before the printed wrap was applied"
+              afterAlt="Yellow printed wrap on the box of a cube van listing mobile tire services"
+              aspect="4 / 5"
+              focus="50% 50%"
+              sizes="(min-width: 900px) 46vw, 92vw"
+              widths={[420, 640, 900, 1200]}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 05 · The second clip ============ -->
+    <Cinema height="screen" place="bottom-center" scrim="bottom" bleed={false} class="sec">
+      <ScrubVideo
+        slot="media"
+        fill
+        srcSm="/media/jh-dolly-854.mp4"
+        srcLg="/media/jh-dolly-1280.mp4"
+        poster={jhPoster}
+        alt="White crew-cab pickup carrying blue JH Contracting door decals, parked under a garage light"
+        hint="Scroll to move"
+        sizes="100vw"
+        widths={[900, 1300, 1800, 2400]}
+      />
+      <div class="hold hold--centre">
+        <Lockup
+          script="Down to the"
+          caps="Door handle"
+          size="d1"
+          align="center"
+        />
+        <p class="u-label mt-7">JH Contracting · F-150 · Cut vinyl</p>
+      </div>
+    </Cinema>
+
+    <!-- ============ 06 · Colour ============ -->
+    <Cinema height="tall" place="center" scrim="soft" dim={0.34} bleed={false} class="sec">
+      <StoryShot
+        slot="media"
+        fill
+        src={vinylRolls}
+        alt="A wall of vinyl film rolls standing side by side in blue, red, black, yellow, green, white and silver"
+        sizes="100vw"
+        widths={[900, 1300, 1800, 2400]}
+      />
+      <div class="hold hold--centre">
+        <Lockup script="A hundred and" caps="Twenty-eight colours" size="h1" />
+        <div class="mt-10">
+          <Button href="/materials/" variant="primary">See the library</Button>
+        </div>
+      </div>
+    </Cinema>
+
+    <!-- ============ 07 · Statement overlapping the frame ============ -->
+    <section class="sec ov">
+      <div class="ov-type">
+        <p class="u-label">Finish</p>
+        <p class="ov-statement u-serif">
+          Laminated against UV and road salt, then post-heated into every
+          rivet, crease and handle recess.
+        </p>
+      </div>
+
+      <div class="ov-media">
+        <StoryShot
+          src={ironHawkTruck}
+          alt="White box truck parked under the low ceiling of a garage, cab door carrying the Iron Hawk decal"
+          aspect="4 / 5"
+          sizes="(min-width: 900px) 46vw, 78vw"
+          widths={[420, 640, 900, 1200]}
+        />
+        <p class="u-label ov-cap">Iron Hawk · Cab doors · Cut vinyl</p>
+      </div>
+    </section>
+
+    <!-- ============ 08 · Personal ============ -->
+    <Cinema height="screen" place="bottom-left" scrim="bottom" bleed={false} class="sec">
+      <StoryShot
+        slot="media"
+        fill
+        src={sinisterCivic}
+        alt="White sedan with a red splatter graphic running from the front bumper along the driver side"
+        focus="50% 55%"
+        sizes="100vw"
+        widths={[900, 1300, 1800, 2400]}
+      />
+      <div class="hold">
+        <Lockup
+          script="Not just"
+          caps="Work trucks"
+          size="d1"
+          align="left"
+        />
+        <p class="u-label mt-7">Sinister · Honda Civic · Custom side graphics</p>
+      </div>
+    </Cinema>
+
+    <!-- ============ 09 · The index ============ -->
+    <section class="sec sec--pad">
+      <div class="wrap">
+        <p class="u-label">The rest of it</p>
+        <div class="mt-12 sm:mt-16">
+          <IndexRows
+            items={[
+              {
+                href: "/services/",
+                n: "01",
+                title: "Services",
+                line: "Decals, rear window graphics, partial wraps and full printed wraps — what separates them, and what each one is not for.",
+                image: jhPickup,
+                alt: "",
+              },
+              {
+                href: "/materials/",
+                n: "02",
+                title: "Colour & materials",
+                line: "The full colour library off the current cast-film chart, plus the laminates, perf and supply we buy.",
+                image: swatchFan,
+                alt: "",
+              },
+              {
+                href: "/work/",
+                n: "03",
+                title: "Work",
+                line: "Every vehicle that left the shop, with the spec behind each job.",
+                image: cTech2,
+                alt: "",
+              },
+            ]}
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10 · Contact ============ -->
+    <Cinema
+      height="tall"
+      place="center"
+      scrim="soft"
+      bleed={false}
+      class="sec"
+      id="contact"
+    >
+      <StoryShot
+        slot="media"
+        fill
+        src={installKit}
+        alt="Squeegee, blade, masking tape, gloves and heat gun laid out on a cutting mat"
+        sizes="100vw"
+        widths={[900, 1300, 1800]}
+      />
+      <div class="hold hold--centre">
+        <Lockup
+          eyebrow="Get a quote"
+          script="Send us the"
+          caps="Vehicle"
+          size="h1"
+        />
+        <p class="mx-auto mt-8 max-w-md text-body text-ink-2">
+          Year, make and model, the panels you want covered, and your logo in
+          any format you have. A photo of the van works.
+        </p>
+        <div class="mt-10 flex flex-wrap justify-center gap-3">
+          <Button href={`tel:${TEL}`} variant="accent">Call the shop</Button>
+          <Button href={`mailto:${site.email}`} variant="inverse">Email us</Button>
+        </div>
+      </div>
+    </Cinema>
+
+    <!-- ============ 11 · Where we are ============ -->
+    <MapPanel />
+
+    <!-- ============ Footer ============ -->
+    <footer class="sec sec--pad ft-sec">
+      <div class="wrap ft">
+        <p class="u-label">Three Axis Graphics · Vehicle graphics · Ottawa, ON</p>
+        <p class="ft-tel">
+          <a href={`tel:${site.tel}`}>{site.telDisplay}</a>
+          <span class="text-ink-4"> · </span>
+          <a href={`tel:${site.telAlt}`}>{site.telAltDisplay}</a>
+        </p>
+        <nav class="ft-nav" aria-label="Footer">
+          <a href="/work/">Work</a>
+          <a href="/services/">Services</a>
+          <a href="/materials/">Materials</a>
+          <a href="/contact/">Contact</a>
+        </nav>
+      </div>
+    </footer>
+  </main>
+
+  <StickyCall tel={TEL} />
+</Layout>
+
+<style>
+  /* Full width. Sections own their own gutters, because half of them
+     have no gutter at all. */
+  .page {
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  .hero {
+    position: relative;
+  }
+
+  .hero-body {
+    width: min(100%, 62rem);
+    text-align: center;
+  }
+
+  .hero-sub {
+    margin-top: clamp(1.5rem, 3vw, 2.25rem);
+    color: var(--color-ink-2);
+  }
+
+  .hero-cue {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(1.25rem, 3vw, 2.5rem);
+    transform: translateX(-50%);
+    z-index: 10;
+    color: var(--color-ink-3);
+    /* A slow fall, once every four seconds. Direct manipulation is
+       what actually moves the video; this only says so. */
+    animation: cue 4s var(--ease-out-soft) infinite;
+  }
+  @keyframes cue {
+    0%,
+    72%,
+    100% {
+      opacity: 0.55;
+      transform: translate(-50%, 0);
+    }
+    36% {
+      opacity: 1;
+      transform: translate(-50%, 0.4rem);
+    }
+  }
+  /* On a phone the hero stops short of the fold and the next
+     section is already showing underneath, which says "scroll"
+     better than a word does — and the word would land on top of the
+     caption anyway. */
+  @media (max-width: 767px) {
+    .hero-cue {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-cue {
+      animation: none;
+    }
+  }
+
+  /* Sections butt straight up against each other — a full-bleed
+     photograph needs no air above it. Only the padded ones get any. */
+  .sec--pad {
+    padding-block: clamp(4.5rem, 11vw, 11rem);
+  }
+  /* The gallery below supplies its own air. */
+  .sec--pad-b0 {
+    padding-bottom: 0;
+  }
+
+  .wrap {
+    width: min(100%, 82rem);
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 5vw, 5rem);
+  }
+  /* Wider gutter allowance so the collage has room to run past it. */
+  .wrap--loose {
+    width: min(100%, 90rem);
+    overflow-x: clip;
+  }
+
+  /* The text that sits on a photograph. */
+  .hold {
+    width: min(100%, 46rem);
+  }
+  .hold--wide {
+    width: min(100%, 58rem);
+  }
+  .hold--centre {
+    width: min(100%, 54rem);
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  /* --- 04 · squeegee --- */
+  .sq {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .sq {
+      grid-template-columns: 0.85fr 1fr;
+    }
+  }
+
+  /* --- 07 · type crossing the frame ---------------------------
+     The statement starts hard against the left edge of the screen
+     and runs *over* the photograph, which sits low and right. The
+     overlap is the point: it is what stops the two halves reading
+     as a caption beside a picture with a gutter between them. --- */
+  .ov {
+    position: relative;
+    padding-block: clamp(4rem, 9vw, 9rem);
+  }
+
+  .ov-type {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 58rem);
+    padding-inline: clamp(1.25rem, 5vw, 5rem);
+  }
+
+  .ov-statement {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    font-size: clamp(1.6rem, 4.6vw, 4rem);
+    line-height: 1.08;
+    color: var(--color-ink-2);
+    text-wrap: pretty;
+  }
+
+  .ov-media {
+    position: relative;
+    z-index: 1;
+    width: min(78%, 30rem);
+    margin-top: clamp(-2rem, -3vw, -1rem);
+    margin-left: auto;
+    /* Off the right edge of the screen, like the collage. */
+    margin-right: calc(clamp(1.25rem, 5vw, 5rem) * -1);
+  }
+
+  .ov-cap {
+    margin-top: 1rem;
+    /* The frame above it runs off the right edge on purpose; the
+       caption must not go with it. */
+    padding-right: calc(clamp(1.25rem, 5vw, 5rem) + 0.5rem);
+  }
+
+  @media (min-width: 900px) {
+    .ov-media {
+      width: min(46%, 34rem);
+      /* Pulled up so the statement's last lines cross the top of
+         the frame rather than clearing it. */
+      margin-top: clamp(-9rem, -11vw, -5rem);
+      margin-right: clamp(2rem, 6vw, 7rem);
+    }
+    .ov-statement {
+      /* Deliberately wide enough that the last lines run past the
+         left edge of the frame instead of stopping politely short
+         of it. The overlap is the composition. */
+      width: min(100%, 52rem);
+      /* The frame behind it is a dark garage shot, but the crossing
+         lines still need a floor to sit on. */
+      text-shadow: 0 2px 24px rgb(0 0 0 / 0.75);
+    }
+  }
+
+  /* --- footer --- */
+  .ft-sec {
+    background-color: var(--color-paper);
+  }
+  .ft {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+    border-top: 1px solid var(--color-line);
+    padding-top: clamp(2rem, 4vw, 3rem);
+  }
+  .ft-tel {
+    font-family: var(--font-display);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-2);
+  }
+  .ft-tel a:hover {
+    color: var(--color-lime);
+  }
+  .ft-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+  .ft-nav a {
+    font-family: var(--font-display);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-4);
+  }
+  .ft-nav a:hover {
+    color: var(--color-ink);
+  }
+</style>

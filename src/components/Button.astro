@@ -1,0 +1,178 @@
+---
+/* Pill button with the arrow swap from the reference:
+   on hover the trailing arrow slides out and fades, a second
+   arrow slides in from the left, and the label shifts to follow.
+   Pure CSS — no JS, and it flattens under reduced-motion. */
+
+interface Props {
+  variant?: "primary" | "accent" | "secondary" | "ghost" | "inverse";
+  size?: "sm" | "md" | "lg";
+  href?: string;
+  type?: "button" | "submit";
+  disabled?: boolean;
+  arrow?: boolean;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const {
+  variant = "primary",
+  size = "md",
+  href,
+  type = "button",
+  disabled = false,
+  arrow = true,
+  class: className = "",
+  ...rest
+} = Astro.props;
+
+/* Uppercase micro-label lettering rather than sentence case: on a
+   page set in display serif, a sentence-case button reads as a stray
+   piece of UI from another site. */
+const base =
+  "btn group relative inline-flex items-center justify-center rounded-pill " +
+  "font-semibold uppercase tracking-micro whitespace-nowrap border " +
+  "transition-colors duration-200 select-none " +
+  "focus-visible:outline-2 focus-visible:outline-offset-3";
+
+const sizes = {
+  sm: "min-h-10 px-5 text-micro gap-1.5",
+  md: "min-h-12 px-7 text-micro gap-2",
+  lg: "min-h-14 px-9 text-label gap-2.5",
+};
+
+/* On near-black there is no such thing as a dark button, so the
+   ladder is: white fill, lime fill, hairline outline, bare text. */
+const variants = {
+  primary: "bg-ink border-ink text-paper hover:bg-white hover:border-white",
+  accent:
+    "bg-lime border-lime text-on-accent hover:bg-lime-deep hover:border-lime-deep",
+  secondary:
+    "bg-transparent border-line-2 text-ink hover:border-ink hover:bg-paper-2",
+  ghost:
+    "bg-transparent border-transparent text-ink-3 hover:text-ink hover:bg-paper-2",
+  inverse:
+    "bg-transparent border-ink/40 text-ink hover:bg-ink hover:border-ink hover:text-paper",
+};
+
+const disabledCls =
+  "pointer-events-none border-line bg-paper-2 text-ink-disabled";
+
+const cls = [
+  base,
+  sizes[size],
+  disabled ? disabledCls : variants[variant],
+  className,
+].join(" ");
+
+const Tag = href ? "a" : "button";
+---
+
+<Tag
+  class={cls}
+  href={href}
+  type={href ? undefined : type}
+  aria-disabled={disabled ? "true" : undefined}
+  {...rest}
+>
+  {
+    arrow && (
+      <span class="btn-ic btn-ic--lead" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M3 10h13M11 5l5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>
+    )
+  }
+  <span class="btn-label"><slot /></span>
+  {
+    arrow && (
+      <span class="btn-ic btn-ic--trail" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M3 10h13M11 5l5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>
+    )
+  }
+</Tag>
+
+<style>
+  .btn-ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    overflow: hidden;
+    transition:
+      width 320ms var(--ease-out-soft),
+      opacity 200ms var(--ease-out-soft),
+      transform 320ms var(--ease-out-soft),
+      margin 320ms var(--ease-out-soft);
+  }
+
+  .btn-ic svg {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+  }
+
+  /* Leading arrow: collapsed until hover, then it takes up space
+     and pushes the label across. */
+  .btn-ic--lead {
+    width: 0;
+    opacity: 0;
+    transform: translateX(-0.35em);
+  }
+
+  .btn-ic--trail {
+    width: 1.1em;
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .btn:hover .btn-ic--lead,
+  .btn:focus-visible .btn-ic--lead {
+    width: 1.1em;
+    opacity: 1;
+    transform: translateX(0);
+    margin-right: 0.4em;
+  }
+
+  .btn:hover .btn-ic--trail,
+  .btn:focus-visible .btn-ic--trail {
+    width: 0;
+    opacity: 0;
+    transform: translateX(0.35em);
+  }
+
+  .btn-label {
+    transition: transform 320ms var(--ease-out-soft);
+  }
+
+  .btn:active {
+    transform: scale(0.985);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-ic,
+    .btn-label {
+      transition: none;
+    }
+    /* No slide — the arrow simply stays put. */
+    .btn:hover .btn-ic--lead,
+    .btn:focus-visible .btn-ic--lead {
+      width: 0;
+      opacity: 0;
+      margin-right: 0;
+    }
+    .btn:hover .btn-ic--trail,
+    .btn:focus-visible .btn-ic--trail {
+      width: 1.1em;
+      opacity: 1;
+      transform: none;
+    }
+    .btn:active {
+      transform: none;
+    }
+  }
+</style>

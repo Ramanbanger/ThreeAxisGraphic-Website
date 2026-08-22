@@ -1,0 +1,233 @@
+---
+/* Coverflow with real depth, per the reference: the centre slide
+   is full size and each neighbour steps down in scale, so the row
+   recedes instead of just sliding. Pointer-drag, arrow keys and
+   pill dots all drive the same index. */
+
+interface Slide {
+  label: string;
+  caption?: string;
+}
+
+interface Props {
+  slides: Slide[];
+  class?: string;
+}
+
+const { slides, class: className = "" } = Astro.props;
+---
+
+<div class={`ds ${className}`} data-slider>
+  <div class="ds-stage u-panel relative" tabindex="0" role="group" aria-roledescription="carousel">
+    {
+      slides.map((s, i) => (
+        <figure class="ds-slide" data-i={i} aria-hidden={i === 0 ? "false" : "true"}>
+          <div class="ds-photo">
+            <span class="font-mono text-micro tracking-micro text-on-dark-3 uppercase">
+              {s.label}
+            </span>
+          </div>
+          {s.caption && <figcaption class="ds-cap">{s.caption}</figcaption>}
+        </figure>
+      ))
+    }
+
+    <button class="ds-nav ds-prev" type="button" aria-label="Previous slide">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M12 4l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <button class="ds-nav ds-next" type="button" aria-label="Next slide">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M8 4l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="ds-dots" role="tablist" aria-label="Slides">
+    {
+      slides.map((s, i) => (
+        <button
+          class="ds-dot"
+          type="button"
+          data-dot={i}
+          role="tab"
+          aria-label={s.label}
+          aria-selected={i === 0 ? "true" : "false"}
+        />
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .ds-stage {
+    display: grid;
+    place-items: center;
+    height: clamp(18rem, 46vw, 26rem);
+    perspective: 1200px;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .ds-stage:active {
+    cursor: grabbing;
+  }
+
+  .ds-slide {
+    position: absolute;
+    width: clamp(9rem, 24vw, 15rem);
+    margin: 0;
+    transition:
+      transform 520ms var(--ease-out-soft),
+      opacity 520ms var(--ease-out-soft),
+      filter 520ms var(--ease-out-soft);
+    will-change: transform;
+  }
+
+  .ds-photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--radius-card);
+    background-color: var(--color-ink);
+    box-shadow: 0 20px 45px -22px rgb(0 0 0 / 0.75);
+    overflow: hidden;
+  }
+
+  .ds-cap {
+    margin-top: 0.75rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-on-dark-2);
+    transition: opacity 400ms var(--ease-out-soft);
+  }
+  .ds-slide:not([data-active]) .ds-cap {
+    opacity: 0;
+  }
+
+  .ds-nav {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-top: -1.375rem;
+    border-radius: var(--radius-pill);
+    background-color: rgb(246 242 234 / 0.12);
+    color: var(--color-on-dark);
+    backdrop-filter: blur(6px);
+    transition: background-color 200ms var(--ease-out-soft);
+  }
+  .ds-nav:hover {
+    background-color: rgb(246 242 234 / 0.24);
+  }
+  .ds-nav svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .ds-prev { left: 0.75rem; }
+  .ds-next { right: 0.75rem; }
+
+  .ds-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: 1.25rem;
+  }
+  .ds-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-line-2);
+    transition:
+      width 320ms var(--ease-out-soft),
+      background-color 320ms var(--ease-out-soft);
+  }
+  .ds-dot[aria-selected="true"] {
+    width: 1.5rem;
+    background-color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ds-slide,
+    .ds-cap,
+    .ds-dot {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-slider]").forEach((root) => {
+    const stage = root.querySelector<HTMLElement>(".ds-stage")!;
+    const slides = [...root.querySelectorAll<HTMLElement>(".ds-slide")];
+    const dots = [...root.querySelectorAll<HTMLElement>(".ds-dot")];
+    let index = 0;
+
+    /* Depth: each step out shrinks the slide, and the horizontal
+       gap is accumulated from the scaled widths so neighbours
+       tuck in behind rather than drifting apart. */
+    const scaleFor = (d: number) => Math.max(0.52, 1 - 0.18 * d);
+
+    function layout() {
+      slides.forEach((s, i) => {
+        const d = i - index;
+        const ad = Math.abs(d);
+        const scale = scaleFor(ad);
+
+        let offset = 0;
+        for (let k = 1; k <= ad; k++) {
+          offset += 0.5 * (scaleFor(k - 1) + scaleFor(k)) * 0.62;
+        }
+        const x = Math.sign(d) * offset * 100;
+
+        s.style.transform = `translate3d(${x}%, 0, ${-ad * 90}px) scale(${scale})`;
+        s.style.opacity = ad > 3 ? "0" : String(Math.max(0.25, 1 - ad * 0.22));
+        s.style.filter = ad === 0 ? "none" : `brightness(${1 - ad * 0.14})`;
+        s.style.zIndex = String(50 - ad);
+        s.toggleAttribute("data-active", ad === 0);
+        s.setAttribute("aria-hidden", ad === 0 ? "false" : "true");
+      });
+      dots.forEach((d, i) =>
+        d.setAttribute("aria-selected", i === index ? "true" : "false"),
+      );
+    }
+
+    function go(next: number) {
+      index = Math.max(0, Math.min(slides.length - 1, next));
+      layout();
+    }
+
+    root.querySelector(".ds-prev")!.addEventListener("click", () => go(index - 1));
+    root.querySelector(".ds-next")!.addEventListener("click", () => go(index + 1));
+    dots.forEach((d, i) => d.addEventListener("click", () => go(i)));
+    slides.forEach((s, i) => s.addEventListener("click", () => go(i)));
+
+    stage.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(index - 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); go(index + 1); }
+    });
+
+    // Drag / swipe — same gesture on desktop and phone.
+    let startX = 0;
+    let dragging = false;
+    stage.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      startX = e.clientX;
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener("pointerup", (e) => {
+      if (!dragging) return;
+      dragging = false;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+    });
+
+    layout();
+  });
+</script>

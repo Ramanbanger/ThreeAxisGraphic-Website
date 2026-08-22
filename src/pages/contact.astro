@@ -1,0 +1,201 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { site } from "../lib/site";
+import SiteHeader from "../components/SiteHeader.astro";
+import StickyCall from "../components/StickyCall.astro";
+import { SERVICES, SERVICE_LABELS } from "../content.config";
+
+const TEL = site.tel;
+const TEL_DISPLAY = site.telDisplay;
+
+/* ---------------------------------------------------------------
+   Formspree: create a form at formspree.io, then paste its ID here.
+   It looks like "xdorwkbl" — the last part of the endpoint URL.
+   Until this is set the form is disabled on purpose, so a broken
+   endpoint never silently swallows a customer's enquiry.
+   --------------------------------------------------------------- */
+const FORMSPREE_ID = "REPLACE_ME";
+
+const configured = FORMSPREE_ID !== "REPLACE_ME" && FORMSPREE_ID.length > 0;
+const action = configured ? `https://formspree.io/f/${FORMSPREE_ID}` : undefined;
+
+const field =
+  "mt-2 w-full rounded-chip border border-line-2 bg-paper px-4 py-3 text-body text-ink " +
+  "placeholder:text-ink-4 focus:border-ink focus:outline-2 focus:outline-offset-2 " +
+  "focus:outline-evergreen disabled:opacity-50";
+---
+
+<Layout
+  title="Contact · Get a quote on vehicle graphics in Ottawa"
+  description="Tell us the vehicle and what you want on it, and we'll send back a price. Vehicle wraps, decals and window graphics in Ottawa and the surrounding area."
+>
+  <main class="mx-auto max-w-6xl px-5 pb-28 sm:px-8 sm:pb-32">
+    <SiteHeader tel={TEL} current="/contact/" />
+
+    <section class="mt-16 sm:mt-24">
+      <p class="u-label text-emerald">Contact</p>
+      <h1 class="mt-5 max-w-3xl text-h1">Get a quote.</h1>
+      <p class="mt-6 max-w-2xl text-lead text-ink-2">
+        Year, make and model, which panels you want covered, and your logo in
+        whatever format you have. If all you have is a photo of the van, that
+        works too.
+      </p>
+    </section>
+
+    <div class="mt-16 grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-16">
+      <!-- ===== Form ===== -->
+      <section>
+        {
+          !configured && (
+            <p class="mb-8 rounded-chip border border-dashed border-line-2 bg-paper-2 px-5 py-4 text-small text-ink-2">
+              <strong class="text-ink">Form not connected yet.</strong> Create a
+              form at formspree.io and paste its ID into
+              <code class="font-mono text-micro"> FORMSPREE_ID</code> in
+              <code class="font-mono text-micro"> src/pages/contact.astro</code>.
+              Until then the fields are disabled so nothing is lost in transit.
+            </p>
+          )
+        }
+
+        <form
+          action={action}
+          method="POST"
+          class="max-w-2xl"
+          aria-describedby={!configured ? "form-disabled" : undefined}
+        >
+          <!-- Turns the Formspree notification email into something readable -->
+          <input type="hidden" name="_subject" value="Quote request from threeaxisgraphics.ca" />
+          <!-- Honeypot: bots fill it, people never see it -->
+          <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="hidden" />
+
+          <div class="grid gap-6 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label for="name" class="u-label text-ink-2">Name</label>
+              <input
+                id="name" name="name" type="text" required autocomplete="name"
+                placeholder="Who we're quoting" class={field} disabled={!configured}
+              />
+            </div>
+
+            <div>
+              <label for="email" class="u-label text-ink-2">Email</label>
+              <input
+                id="email" name="email" type="email" required autocomplete="email"
+                placeholder="you@company.ca" class={field} disabled={!configured}
+              />
+            </div>
+
+            <div>
+              <label for="phone" class="u-label text-ink-2">Phone</label>
+              <input
+                id="phone" name="phone" type="tel" autocomplete="tel"
+                placeholder="613 555 0142" class={field} disabled={!configured}
+              />
+            </div>
+
+            <div>
+              <label for="vehicle" class="u-label text-ink-2">Vehicle type</label>
+              <input
+                id="vehicle" name="vehicle" type="text"
+                placeholder="2019 Ford Transit 250" class={field} disabled={!configured}
+              />
+            </div>
+
+            <div>
+              <label for="service" class="u-label text-ink-2">Service interest</label>
+              <select id="service" name="service" class={field} disabled={!configured}>
+                <option value="">Not sure yet — help me choose</option>
+                {SERVICES.map((s) => <option value={s}>{SERVICE_LABELS[s]}</option>)}
+                <option value="trailer-box-truck">Trailer or box truck</option>
+                <option value="other">Something else</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="message" class="u-label text-ink-2">Message</label>
+              <textarea
+                id="message" name="message" rows="5"
+                placeholder="What you want it to say, how many vehicles, and when you need it."
+                class={field} disabled={!configured}
+              />
+            </div>
+          </div>
+
+          <div class="mt-8 flex flex-wrap items-center gap-4">
+            <button
+              type="submit"
+              disabled={!configured}
+              class="btn inline-flex min-h-12 items-center justify-center gap-2 rounded-pill border
+                     border-lime bg-lime px-6 font-semibold text-evergreen transition-colors
+                     hover:border-lime-deep hover:bg-lime-deep
+                     disabled:pointer-events-none disabled:border-line disabled:bg-paper-2 disabled:text-ink-disabled"
+            >
+              Send request
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" class="size-4">
+                <path d="M3 10h13M11 5l5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <p id="form-disabled" class="font-mono text-micro tracking-micro text-ink-4 uppercase">
+              {configured ? "" : "Disabled until Formspree is connected"}
+            </p>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===== Direct details ===== -->
+      <aside class="lg:sticky lg:top-8 lg:self-start">
+        <div class="u-panel px-6 py-10">
+          <p class="font-mono text-micro tracking-micro text-lime uppercase">
+            Rather just call?
+          </p>
+          <a
+            href={`tel:${site.tel}`}
+            class="mt-4 block text-h3 text-on-dark hover:text-lime"
+          >
+            {site.telDisplay}
+          </a>
+          <a
+            href={`tel:${site.telAlt}`}
+            class="mt-2 block text-h4 text-on-dark-2 hover:text-lime"
+          >
+            {site.telAltDisplay}
+          </a>
+          <a
+            href={`mailto:${site.email}`}
+            class="mt-4 block break-all font-mono text-micro tracking-micro text-on-dark-2 uppercase hover:text-lime"
+          >
+            {site.email}
+          </a>
+
+          <dl class="mt-10 space-y-6">
+            <div>
+              <dt class="font-mono text-micro tracking-micro text-on-dark-3 uppercase">
+                Area served
+              </dt>
+              <dd class="mt-2 text-body text-on-dark-2">Ottawa, Ontario.</dd>
+            </div>
+            <!-- HOURS: not supplied by the shop. Add a block here when known. -->
+            <div>
+              <dt class="font-mono text-micro tracking-micro text-on-dark-3 uppercase">
+                What to send
+              </dt>
+              <dd class="mt-2 text-body text-on-dark-2">
+                Vector artwork if you have it (.ai, .eps, .pdf, .svg). If not,
+                send whatever you've got and we'll redraw it.
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <p class="mt-6 text-small text-ink-3">
+          Not sure which service you need?
+          <a href="/services/" class="text-emerald underline underline-offset-4">
+            Compare the four
+          </a>.
+        </p>
+      </aside>
+    </div>
+  </main>
+
+  <StickyCall tel={TEL} />
+</Layout>

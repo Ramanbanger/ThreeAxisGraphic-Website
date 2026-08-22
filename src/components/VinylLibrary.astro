@@ -1,0 +1,190 @@
+---
+import { SWATCHES, FINISHES, FILM } from "../lib/vinyl";
+
+/* The colour library. Dense grid, colour edge to edge, name on hover
+   or focus. The background stays paper — the swatches are the colour
+   on the page, which is the point. */
+
+const byFinish = FINISHES.map((f) => ({
+  ...f,
+  items: SWATCHES.filter((s) => s.finish === f.id),
+}));
+const total = SWATCHES.length;
+---
+
+<section class="vl">
+  <div class="flex flex-wrap items-end justify-between gap-6">
+    <div>
+      <p class="u-label text-emerald">Colour</p>
+      <h2 class="mt-4 text-h2">The library</h2>
+      <p class="mt-5 max-w-xl text-body text-ink-2">
+        {FILM.brand} {FILM.product} — the cast film we cut. Every colour below
+        is off the current chart. These are screen approximations: flake and
+        pearl do not survive a hex value, so the physical swatch book goes in
+        your hands before anything is cut.
+      </p>
+    </div>
+    <p class="font-mono text-micro tracking-micro text-ink-3 uppercase">
+      {total} colours · custom matching available
+    </p>
+  </div>
+
+  {
+    byFinish.map((group) => (
+      <div class="vl-group">
+        <div class="vl-head">
+          <h3 class="font-mono text-label tracking-label text-ink uppercase">
+            {group.label}
+          </h3>
+          <p class="vl-blurb">{group.blurb}</p>
+        </div>
+
+        <ul class="vl-grid">
+          {group.items.map((s) => (
+            <li>
+              <button
+                type="button"
+                class="vl-chip"
+                style={`--swatch:${s.hex}`}
+                data-finish={s.finish}
+                aria-label={`${s.name}, ${FILM.product} ${s.code}, ${group.label.toLowerCase()}`}
+              >
+                <span class="vl-fill" />
+                <span class="vl-info">
+                  <span class="vl-name">{s.name}</span>
+                  <span class="vl-code">{s.code}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</section>
+
+<style>
+  .vl-group { margin-top: 3.5rem; }
+
+  .vl-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .vl-blurb {
+    font-size: var(--text-small);
+    color: var(--color-ink-3);
+  }
+
+  .vl-grid {
+    display: grid;
+    /* Dense: as many as fit, small enough to read as a wall of colour. */
+    grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+    gap: 0.35rem;
+    margin-top: 1rem;
+  }
+  @media (min-width: 640px) {
+    .vl-grid { grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: 0.45rem; }
+  }
+
+  .vl-chip {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-chip);
+    overflow: hidden;
+    /* Hairline keeps white and near-white films visible on paper. */
+    box-shadow: inset 0 0 0 1px rgb(31 51 38 / 0.14);
+    transition: transform 220ms var(--ease-out-soft),
+                box-shadow 220ms var(--ease-out-soft);
+  }
+  .vl-chip:hover,
+  .vl-chip:focus-visible {
+    transform: translateY(-3px);
+    box-shadow:
+      inset 0 0 0 1px rgb(31 51 38 / 0.2),
+      0 12px 22px -12px rgb(31 51 38 / 0.5);
+  }
+
+  .vl-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--swatch);
+  }
+
+  /* Finish is drawn, not described: gloss gets a specular sweep,
+     satin a softer one, matte nothing, reflective a retro-reflective
+     bead sparkle. */
+  [data-finish="gloss"] .vl-fill::after,
+  [data-finish="metallic"] .vl-fill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      118deg,
+      rgb(255 255 255 / 0.55) 0%,
+      rgb(255 255 255 / 0.12) 26%,
+      rgb(255 255 255 / 0) 44%,
+      rgb(0 0 0 / 0.16) 100%
+    );
+  }
+  [data-finish="metallic"] .vl-fill::before { opacity: 0.5; }
+
+  [data-finish="metallic"] .vl-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 22% 28%, rgb(255 255 255 / 0.9) 0 1.1px, transparent 1.6px),
+      radial-gradient(circle at 68% 44%, rgb(255 255 255 / 0.75) 0 1px, transparent 1.5px),
+      radial-gradient(circle at 40% 72%, rgb(255 255 255 / 0.8) 0 1.2px, transparent 1.7px),
+      radial-gradient(circle at 82% 80%, rgb(255 255 255 / 0.65) 0 0.9px, transparent 1.4px);
+    background-size: 26px 26px, 34px 34px, 30px 30px, 22px 22px;
+  }
+
+  /* Name panel: hidden until hover/focus, then slides up over the film. */
+  .vl-info {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.4rem 0.45rem;
+    text-align: left;
+    background: rgb(0 0 0 / 0.9);
+    backdrop-filter: blur(4px);
+    transform: translateY(101%);
+    transition: transform 220ms var(--ease-out-soft);
+  }
+  .vl-chip:hover .vl-info,
+  .vl-chip:focus-visible .vl-info { transform: translateY(0); }
+
+  .vl-name {
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    font-weight: 600;
+    color: var(--color-on-dark);
+  }
+  .vl-code {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-lime);
+  }
+
+  /* Touch has no hover: show the name permanently instead of hiding
+     information behind a gesture that does not exist. */
+  @media (hover: none) {
+    .vl-info { transform: translateY(0); }
+    .vl-chip { aspect-ratio: 4 / 5; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vl-chip, .vl-info { transition: none; }
+    .vl-chip:hover, .vl-chip:focus-visible { transform: none; }
+  }
+</style>

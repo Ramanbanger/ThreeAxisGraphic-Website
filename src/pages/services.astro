@@ -1,0 +1,245 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import { site } from "../lib/site";
+import SiteHeader from "../components/SiteHeader.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import Button from "../components/Button.astro";
+import StickyCall from "../components/StickyCall.astro";
+import { SERVICE_LABELS } from "../content.config";
+
+const TEL = site.tel;
+const projects = await getCollection("projects");
+
+/* The four the shop sells, ordered by how much of the vehicle they
+   cover — which is also the order of cost. Written for someone who
+   has never bought vehicle graphics and does not know the words. */
+const services = [
+  {
+    id: "decals",
+    n: "01",
+    name: "Cut vinyl decals",
+    plain: "Your logo and number, cut out of coloured vinyl",
+    what:
+      "Solid-colour vinyl cut to the exact shape of your artwork, weeded by hand and applied straight to the panel. There is no printed background — the vehicle's own paint shows between the letters, so the graphic looks painted on rather than stuck on.",
+    bestFor:
+      "A contractor, trade or service vehicle that needs a name, a number and a website on it. It is the fastest and least expensive way to make a work truck earn its keep.",
+    notFor:
+      "Photographs, gradients or anything with fine shading — cut vinyl is flat colour only. If your logo has a photo in it, you want a printed panel instead.",
+    covers: "Doors, tailgate, hood, box sides",
+  },
+  {
+    id: "window-graphics",
+    n: "02",
+    name: "Rear window graphics",
+    plain: "Advertising on the back glass you can still see through",
+    what:
+      "Printed onto perforated film — vinyl full of tiny holes. From outside it reads as solid artwork; from the driver's seat you are looking through the holes, so the window still works. Plain cut lettering on glass is the cheaper alternative when you only need a name and number.",
+    bestFor:
+      "Vans, SUVs and cars that sit in traffic. The back window is the panel every driver behind you stares at, and it is usually empty.",
+    notFor:
+      "Vehicles with a rear wiper in constant use, and anywhere local rules restrict what may cover the glass — worth checking before you commit.",
+    covers: "Rear glass, quarter glass",
+  },
+  {
+    id: "partial-wrap",
+    n: "03",
+    name: "Partial wraps",
+    plain: "Printed panels over part of the vehicle",
+    what:
+      "Full-colour printed vinyl covering chosen sections — the lower doors, a rear quarter, a hood — while the rest stays factory paint. The design is drawn to end on a panel line or a body crease so the join looks deliberate instead of unfinished.",
+    bestFor:
+      "Getting most of the visual impact of a full wrap for part of the outlay. Works especially well on white and light vehicles, where the paint reads as part of the design.",
+    notFor:
+      "A colour change, or a vehicle whose paint is faded or mismatched — the untouched panels will show it.",
+    covers: "Selected panels, typically 25–60% of the body",
+  },
+  {
+    id: "full-wrap",
+    n: "04",
+    name: "Full printed commercial wraps",
+    plain: "Every panel covered, edge to edge",
+    what:
+      "Printed vinyl over the entire body, laminated against UV and road salt, trimmed into the door shuts and post-heated into every rivet and recess so it stays down. The original paint is sealed underneath and comes back when the wrap is removed.",
+    bestFor:
+      "Fleets, and any single vehicle that is the business's main advertising. Specced once, it repeats across every unit so truck six matches truck one.",
+    notFor:
+      "A vehicle with rust or failing clear coat. Vinyl needs sound paint to stick to — we will tell you if yours is not ready.",
+    covers: "Whole body, 95–100%",
+  },
+];
+
+const examplesFor = (id: string) =>
+  projects
+    .filter((p) => p.data.service === id && p.data.images.length > 0)
+    .slice(0, 3)
+    .map((p) => {
+      const before = p.data.images.find((i) => i.view === "before");
+      const after = p.data.images.find((i) => i.view === "after");
+      const views = [];
+      if (before) views.push({ label: "Before", image: before.src, alt: before.alt });
+      if (after) views.push({ label: "After", image: after.src, alt: after.alt });
+      return { p, views, defaultView: Math.max(0, views.length - 1) };
+    });
+---
+
+<Layout
+  title="Services · Vehicle wraps, decals & window graphics in Ottawa"
+  description="The difference between cut vinyl decals, rear window graphics, partial wraps and full printed commercial wraps — what each one is for, and which suits your vehicle."
+>
+  <main class="mx-auto max-w-6xl px-5 pb-28 sm:px-8 sm:pb-32">
+    <SiteHeader tel={TEL} current="/services/" />
+
+    <section class="mt-16 sm:mt-24">
+      <p class="u-label text-emerald">Services</p>
+      <h1 class="mt-5 max-w-3xl text-h1">
+        Four ways to put graphics on a vehicle.
+      </h1>
+      <p class="mt-6 max-w-2xl text-lead text-ink-2">
+        They are not different qualities of the same thing — they are different
+        amounts of coverage, at different costs, for different jobs. Here is
+        what separates them, in plain terms.
+      </p>
+    </section>
+
+    <!-- At-a-glance comparison -->
+    <section class="mt-16 overflow-x-auto">
+      <table class="w-full min-w-[40rem] border-collapse text-left">
+        <thead>
+          <tr class="border-b border-line">
+            <th class="u-label py-3 pr-4 font-normal">Service</th>
+            <th class="u-label py-3 pr-4 font-normal">In one line</th>
+            <th class="u-label py-3 pr-4 font-normal">Coverage</th>
+            <th class="u-label py-3 font-normal">Relative cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            services.map((s, i) => (
+              <tr class="border-b border-line">
+                <td class="py-4 pr-4 align-top">
+                  <a href={`#${s.id}`} class="text-h5 hover:text-emerald">{s.name}</a>
+                </td>
+                <td class="py-4 pr-4 align-top text-small text-ink-2">{s.plain}</td>
+                <td class="py-4 pr-4 align-top font-mono text-micro tracking-micro text-ink-3 uppercase">
+                  {s.covers}
+                </td>
+                <td class="py-4 align-top" aria-label={`${i + 1} of 4`}>
+                  <span class="flex gap-1" aria-hidden="true">
+                    {[0, 1, 2, 3].map((d) => (
+                      <span
+                        class:list={[
+                          "h-1.5 w-5 rounded-pill",
+                          d <= i ? "bg-ink" : "bg-line",
+                        ]}
+                      />
+                    ))}
+                  </span>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p class="mt-4 font-mono text-micro tracking-micro text-ink-4 uppercase">
+        Cost is relative — every quote depends on the vehicle and the artwork
+      </p>
+    </section>
+
+    <!-- The four, in detail -->
+    {
+      services.map((s) => {
+        const examples = examplesFor(s.id);
+        return (
+          <section id={s.id} class="mt-24 scroll-mt-8 sm:mt-32">
+            <div class="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+              <div class="lg:sticky lg:top-8 lg:self-start">
+                <p class="font-mono text-micro tracking-micro text-ink-3 uppercase">
+                  {s.n}
+                </p>
+                <h2 class="mt-3 text-h2">{s.name}</h2>
+                <p class="mt-4 text-lead text-ink-2">{s.plain}</p>
+                <p class="mt-6 font-mono text-micro tracking-micro text-ink-4 uppercase">
+                  {s.covers}
+                </p>
+                <div class="mt-8">
+                  <Button href="/contact/" variant="accent">Get a quote</Button>
+                </div>
+              </div>
+
+              <div>
+                <p class="max-w-2xl text-body text-ink-2">{s.what}</p>
+
+                <dl class="mt-8 border-t border-line">
+                  <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
+                    <dt class="u-label text-emerald">Best for</dt>
+                    <dd class="text-body text-ink-2">{s.bestFor}</dd>
+                  </div>
+                  <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
+                    <dt class="u-label">Not for</dt>
+                    <dd class="text-body text-ink-2">{s.notFor}</dd>
+                  </div>
+                </dl>
+
+                {examples.length > 0 && (
+                  <div class="mt-10">
+                    <p class="u-label">
+                      {SERVICE_LABELS[s.id as keyof typeof SERVICE_LABELS]} we have done
+                    </p>
+                    <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                      {examples.map(({ p, views, defaultView }) => (
+                        <ProjectCard
+                          title={p.data.title}
+                          vehicle={p.data.vehicleType}
+                          vehicleSub={p.data.client}
+                          year={p.data.installYear}
+                          location={p.data.location}
+                          href={`/work/${p.id}/`}
+                          views={views}
+                          defaultView={defaultView}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      })
+    }
+
+    <!-- Trailers and box trucks: same films, different scale -->
+    <section class="mt-24 sm:mt-32">
+      <div class="u-panel px-6 py-12 sm:px-12 sm:py-16">
+        <p class="font-mono text-micro tracking-micro text-lime uppercase">
+          Also
+        </p>
+        <h2 class="mt-4 max-w-2xl text-h3 text-on-dark">
+          Trailers and box trucks
+        </h2>
+        <p class="mt-5 max-w-2xl text-body text-on-dark-2">
+          Large flat panels are the cheapest surface per square foot we can
+          cover, and the biggest billboard most businesses already own. Same
+          printed films as a full wrap, panelled to the rivets. Any of the four
+          services above applies — there is just more of it.
+        </p>
+      </div>
+    </section>
+
+    <section class="mt-24 sm:mt-32">
+      <div class="flex flex-wrap items-center justify-between gap-6 border-t border-line pt-10">
+        <div>
+          <h2 class="text-h3">Still not sure which you need?</h2>
+          <p class="mt-3 max-w-xl text-body text-ink-2">
+            Tell us the vehicle and what you want it to say. We will tell you
+            which of the four fits, and what it costs.
+          </p>
+        </div>
+        <Button href="/contact/" variant="accent" size="lg">Get a quote</Button>
+      </div>
+    </section>
+  </main>
+
+  <StickyCall tel={TEL} />
+</Layout>

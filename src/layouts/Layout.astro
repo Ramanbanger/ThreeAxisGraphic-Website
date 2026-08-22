@@ -1,0 +1,83 @@
+---
+import "@fontsource-variable/archivo/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
+/* The display voice: a light high-contrast serif for statements and
+   a copperplate script for the paired word in a lockup. */
+import "@fontsource-variable/cormorant-garamond/wght.css";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+import "@fontsource/pinyon-script/400.css";
+import "../styles/global.css";
+import { site, localBusinessSchema } from "../lib/site";
+import Reveal from "../components/Reveal.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  /* Path to an OG image, relative to the site root. Defaults to the
+     shared card. */
+  ogImage?: string;
+  ogType?: "website" | "article";
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  ogImage = site.ogImage,
+  ogType = "website",
+  noindex = false,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://wrapsite.ca");
+const ogAbsolute = new URL(ogImage, Astro.site ?? "https://wrapsite.ca");
+
+/* The business graph belongs on every page; search engines dedupe on
+   @id, and it means any page can be the one that gets crawled first. */
+const schema = localBusinessSchema();
+---
+
+<!doctype html>
+<html lang="en-CA" class="bg-paper">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0b0b" />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical.href} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="en_CA" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:image" content={ogAbsolute.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Vehicle graphics applied in Ottawa by Three Axis Graphics" />
+
+    <!-- Twitter/X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogAbsolute.href} />
+
+    <meta name="geo.region" content="CA-ON" />
+    <meta name="geo.placename" content="Ottawa" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  </head>
+  <body class="bg-paper text-ink font-display antialiased">
+    <slot />
+    <Reveal />
+  </body>
+</html>

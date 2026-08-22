@@ -1,0 +1,250 @@
+---
+/* A full-bleed stage: media edge to edge, type directly on it.
+
+   No frame, no rounded corner, no gutter. The `media` slot is
+   absolutely filled and the default slot floats over it, held off
+   the edges by the same rhythm the rest of the page uses.
+
+   Legibility comes from a scrim gradient rather than a box, so the
+   photograph still reads as a photograph. Pick the scrim that
+   matches where the type sits — a bottom-weighted gradient under
+   type in the top corner does nothing but dim the picture. */
+
+interface Props {
+  /* `screen` fills the viewport. `tall` is 80vh, for a section that
+     should not pretend to be a hero. `auto` lets the media set it. */
+  height?: "screen" | "tall" | "auto";
+  scrim?: "bottom" | "left" | "soft" | "none";
+  /* A flat darkening pass under the scrim, 0–1. A gradient alone is
+     not enough when the photograph itself is bright where the type
+     has to sit — a yellow wrap in a lit studio, for one. Spend as
+     little as the type needs: this is dimming the actual product. */
+  dim?: number;
+  /* The media drifts against the scroll. 0 is off; 1 is the house
+     amount. Anything above ~1.5 stops reading as depth and starts
+     reading as a bug. */
+  parallax?: number;
+  /* A slow push-in as the section arrives, 1.06 → 1. */
+  zoom?: boolean;
+  /* Where the overlay content sits on the stage. */
+  place?:
+    | "center"
+    | "bottom-left"
+    | "bottom-center"
+    | "left"
+    | "top-left";
+  /* Full-bleed by default. Turn off inside an already-full-width
+     parent, or the 100vw break-out doubles up. */
+  bleed?: boolean;
+  class?: string;
+  /* Anything else (an id for an in-page anchor, ARIA) lands on the
+     <section>. */
+  [key: string]: unknown;
+}
+
+const {
+  height = "tall",
+  scrim = "bottom",
+  dim = 0,
+  parallax = 1,
+  zoom = false,
+  place = "bottom-left",
+  bleed = true,
+  class: className = "",
+  ...rest
+} = Astro.props;
+---
+
+<section
+  class:list={[
+    "cin",
+    `cin--${height}`,
+    `cin--${place}`,
+    bleed && "u-bleed",
+    className,
+  ]}
+  {...rest}
+>
+  <div
+    class="cin-media"
+    data-cin-media
+    data-parallax={parallax > 0 ? String(parallax) : undefined}
+    data-zoom={zoom ? "true" : undefined}
+  >
+    <slot name="media" />
+  </div>
+
+  {dim > 0 && (
+    <div class="cin-dim" style={`--dim:${dim}`} aria-hidden="true" />
+  )}
+
+  {scrim !== "none" && (
+    <div
+      class:list={[
+        "cin-scrim",
+        scrim === "bottom" && "u-scrim",
+        scrim === "left" && "u-scrim-left",
+        scrim === "soft" && "u-scrim-soft",
+      ]}
+      aria-hidden="true"
+    />
+  )}
+
+  <div class="cin-body">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .cin {
+    position: relative;
+    isolation: isolate;
+    /* The floor behind any media that does not quite cover. */
+    background-color: var(--color-void);
+    overflow: hidden;
+  }
+
+  .cin--screen {
+    min-height: 100svh;
+  }
+  .cin--tall {
+    min-height: 80svh;
+  }
+
+  .cin-media {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  /* Oversized top and bottom so there is something to slide, and the
+     stage never shows its own floor at the extremes of the drift. */
+  .cin-media[data-parallax] {
+    inset: -8% 0;
+    transform: translate3d(0, var(--par, 0%), 0) scale(var(--par-scale, 1));
+    will-change: transform;
+  }
+  /* Whatever lands in the media slot fills the stage, whether that
+     is a <figure> from StoryShot or one from ScrubVideo. */
+  .cin-media > :global(*) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+
+  .cin-dim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background-color: rgb(0 0 0 / var(--dim));
+    pointer-events: none;
+  }
+
+  .cin-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .cin-body {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    min-height: inherit;
+    padding: clamp(1.5rem, 5vw, 5rem);
+  }
+  .cin--screen .cin-body {
+    min-height: 100svh;
+  }
+  .cin--tall .cin-body {
+    min-height: 80svh;
+  }
+
+  /* #717170 is a comfortable micro-label grey on flat black and an
+     invisible one on a lit photograph. Anything inside a stage gets
+     the brighter step. */
+  .cin-body :global(.u-label) {
+    color: var(--color-ink-2);
+  }
+
+  /* Likewise the statement grey: on flat black it is a deliberate
+     step down, on a photograph it is just hard to read. */
+  .cin-body :global(.u-statement) {
+    color: var(--color-ink);
+  }
+
+  .cin--center .cin-body {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .cin--bottom-left .cin-body {
+    align-items: flex-end;
+    justify-content: flex-start;
+  }
+
+  /* The sticky call bar is fixed over the bottom of every phone
+     screen. Anything placed against that edge has to clear it. */
+  @media (max-width: 767px) {
+    .cin--bottom-left .cin-body,
+    .cin--bottom-center .cin-body {
+      padding-bottom: 5.5rem;
+    }
+  }
+
+  /* A 16:9 clip in a portrait stage crops to a slice of itself, and
+     the taller the stage the worse it gets. Phones get a shorter one
+     so more of the vehicle survives the crop; letterboxing instead
+     would hand back the empty screen this layout exists to remove. */
+  @media (max-width: 767px) {
+    .cin--screen,
+    .cin--screen .cin-body {
+      min-height: 76svh;
+    }
+  }
+  .cin--bottom-center .cin-body {
+    align-items: flex-end;
+    justify-content: center;
+    text-align: center;
+  }
+  .cin--left .cin-body {
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .cin--top-left .cin-body {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+</style>
+
+<script>
+  import { onScroll, travel, prefersReducedMotion } from "../lib/scroll";
+
+  /* Depth, not decoration: the media moves a fraction of what the
+     page does, so a full-bleed stage reads as a window rather than a
+     sticker. Under reduced motion it simply sits still — the inset
+     oversize is harmless on its own. */
+  if (!prefersReducedMotion()) {
+    const stages = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-cin-media][data-parallax]"),
+    );
+
+    if (stages.length) {
+      onScroll(() => {
+        for (const el of stages) {
+          const amount = parseFloat(el.dataset.parallax || "1");
+          const p = travel(el.parentElement ?? el);
+
+          /* Centred on 0.5 so the shot is in its natural position
+             when the stage is mid-screen. */
+          el.style.setProperty("--par", `${((p - 0.5) * 6 * amount).toFixed(3)}%`);
+
+          if (el.dataset.zoom) {
+            el.style.setProperty("--par-scale", (1.06 - p * 0.06).toFixed(4));
+          }
+        }
+      });
+    }
+  }
+</script>

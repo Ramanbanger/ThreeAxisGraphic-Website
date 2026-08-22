@@ -1,0 +1,5 @@
+dist
+.astro
+node_modules
+src/assets/projects/_uncropped
+src/assets/projects/_ai-cleanplates

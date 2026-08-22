@@ -1,0 +1,159 @@
+---
+/* Scroll-triggered reveals for the whole page.
+
+   Drop this once in a layout and anything marked `data-reveal`
+   rises and fades as it enters. `data-reveal="chars"` on a lockup
+   splits its caps line into characters and staggers them, which is
+   the move the reference uses on every headline.
+
+   Three rules this follows, in order of importance:
+
+     1. Content is visible if JavaScript never runs. The hiding is
+        applied by a class this script adds to <html>, so a failed
+        or blocked bundle leaves a perfectly readable page rather
+        than a blank one.
+     2. Under prefers-reduced-motion nothing is hidden in the first
+        place — no fade, no stagger, no transform.
+     3. Split characters stay readable to a screen reader: the
+        original string goes on an aria-label and the spans are
+        hidden from the tree, so it is announced as one word rather
+        than spelled out.
+
+   Reveals fire once. A section that re-animates every time it
+   crosses the viewport is a section you cannot scroll past twice. */
+---
+
+<script>
+  import { prefersReducedMotion } from "../lib/scroll";
+
+  const root = document.documentElement;
+
+  if (prefersReducedMotion()) {
+    /* Nothing to do — the CSS only hides things once `anim` is set,
+       and we are deliberately never setting it. */
+  } else {
+    root.dataset.anim = "on";
+
+    /* Split before the observer runs, so the first measurement sees
+       the final markup. */
+    document
+      .querySelectorAll<HTMLElement>('[data-reveal="chars"]')
+      .forEach((el) => {
+        const text = el.textContent ?? "";
+        if (!text.trim() || el.dataset.split === "done") return;
+
+        el.setAttribute("aria-label", text.trim());
+        el.dataset.split = "done";
+        el.textContent = "";
+
+        /* Words first, so a line break never lands inside a word. */
+        text.split(/(\s+)/).forEach((chunk) => {
+          if (!chunk) return;
+          if (/^\s+$/.test(chunk)) {
+            /* A real text node between two inline-blocks, so the word
+               gap is the font's own space rather than a margin
+               guessed at in em. */
+            el.append(document.createTextNode(" "));
+            return;
+          }
+          const word = document.createElement("span");
+          word.className = "rv-word";
+          word.setAttribute("aria-hidden", "true");
+          for (const ch of chunk) {
+            const c = document.createElement("span");
+            c.className = "rv-char";
+            c.textContent = ch;
+            word.append(c);
+          }
+          el.append(word);
+        });
+      });
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const el = e.target as HTMLElement;
+
+          const chars = el.querySelectorAll<HTMLElement>(".rv-char");
+          if (chars.length) {
+            /* Capped so a long line does not take three seconds to
+               finish arriving. */
+            const step = Math.min(26, 700 / chars.length);
+            chars.forEach((c, i) => {
+              c.style.transitionDelay = `${i * step}ms`;
+            });
+          }
+
+          el.dataset.revealed = "true";
+          io.unobserve(el);
+        }
+      },
+      /* Fires a little before the element is fully on screen, so the
+         motion is finishing as you arrive rather than starting. */
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.01 },
+    );
+
+    document
+      .querySelectorAll<HTMLElement>("[data-reveal]")
+      .forEach((el) => io.observe(el));
+  }
+</script>
+
+<style is:global>
+  /* Everything below is scoped to [data-anim="on"], which only ever
+     appears once the script above has run and reduced motion is off.
+     No JS, or reduced motion, and none of this applies. */
+
+  [data-anim="on"] [data-reveal] {
+    opacity: 0;
+    transform: translateY(1.15rem);
+    transition:
+      opacity 900ms var(--ease-cinema),
+      transform 1100ms var(--ease-cinema);
+    will-change: opacity, transform;
+  }
+  [data-anim="on"] [data-reveal][data-revealed="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* A split line animates its characters, so the block itself must
+     not also fade or the two stack up into a muddy double move. */
+  [data-anim="on"] [data-reveal="chars"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  [data-anim="on"] .rv-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  [data-anim="on"] .rv-char {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.5em) rotate(2deg);
+    transition:
+      opacity 700ms var(--ease-cinema),
+      transform 900ms var(--ease-cinema);
+  }
+  [data-anim="on"] [data-revealed="true"] .rv-char {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Held back a beat so it lands after the line it belongs to. */
+  [data-anim="on"] [data-reveal][data-reveal-delay] {
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-anim="on"] [data-reveal],
+    [data-anim="on"] .rv-char {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+  }
+</style>

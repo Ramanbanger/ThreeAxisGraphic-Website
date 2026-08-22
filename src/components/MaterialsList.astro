@@ -1,0 +1,92 @@
+---
+import { MATERIALS, SUPPLIER } from "../lib/vinyl";
+
+/* Text only. No third-party logos — we buy their film, we do not
+   represent their brands. Set in the same mono as every other
+   technical label on the site. */
+---
+
+<section class="mt">
+  <div class="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
+    <div>
+      <p class="u-label text-emerald">Materials</p>
+      <h2 class="mt-4 text-h2">What we buy</h2>
+    </div>
+
+    <div>
+      <dl class="mt-list">
+        {
+          MATERIALS.map((m) => (
+            <div class="mt-row">
+              <dt class="mt-brand">{m.brand}</dt>
+              <dd class="mt-codes">
+                {m.lines.map((l, i) => (
+                  <>
+                    {i > 0 && <span class="mt-sep" aria-hidden="true">·</span>}
+                    <span>{l}</span>
+                  </>
+                ))}
+              </dd>
+            </div>
+          ))
+        }
+        <div class="mt-row">
+          <dt class="mt-brand">Supply</dt>
+          <dd class="mt-codes"><span>{SUPPLIER}</span></dd>
+        </div>
+      </dl>
+
+      <p class="mt-why">
+        Cast film with a matching laminate is what survives an Ottawa winter.
+        It is dimensionally stable, so it stays where it was laid over rivets
+        and recesses instead of shrinking back and lifting at the edges, and
+        the laminate takes the UV and the road salt before the print does.
+        Cheaper shops quote calendared film, which is thicker, has memory, and
+        wants to return to the flat sheet it was rolled from — that is the
+        wrap you see cracking at the door shuts and peeling off a box corner
+        two seasons in.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .mt-list { border-top: 1px solid var(--color-line); }
+  .mt-row {
+    display: grid;
+    gap: 0.35rem 1.5rem;
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  @media (min-width: 640px) {
+    .mt-row { grid-template-columns: 11rem 1fr; align-items: baseline; }
+  }
+
+  .mt-brand {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-ink);
+  }
+  .mt-codes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-2);
+  }
+  .mt-sep { color: var(--color-line-2); }
+
+  .mt-why {
+    max-width: 46rem;
+    margin-top: 2rem;
+    font-size: var(--text-body);
+    line-height: 1.7;
+    color: var(--color-ink-2);
+  }
+</style>

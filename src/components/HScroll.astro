@@ -1,0 +1,257 @@
+---
+import { Picture } from "astro:assets";
+
+/* A gallery that runs sideways while the page scrolls down.
+
+   The section is deliberately tall; a sticky child holds one screen
+   of it in place and the track inside slides left by exactly as much
+   as the section is over-tall. That keeps the two axes locked — the
+   gallery finishes travelling at the same moment the section
+   releases, with no drift and nothing to tune by hand.
+
+   Without JavaScript, and under prefers-reduced-motion, none of that
+   applies: the section collapses to one screen and the track becomes
+   an ordinary horizontal scroller with snap points. That is not a
+   consolation prize — hijacking the scroll axis is exactly the kind
+   of motion a vestibular disorder cannot tolerate, so the swipeable
+   version is the correct answer there rather than a fallback.
+
+   Panels alternate width by the shape of the shot, so it reads as a
+   hung wall rather than a conveyor belt. */
+
+interface Props {
+  items: {
+    src: ImageMetadata;
+    alt: string;
+    caption?: string;
+    sub?: string;
+    /* `wide` for a landscape frame, `tall` for a portrait one. */
+    size?: "wide" | "tall";
+    focus?: string;
+  }[];
+  class?: string;
+}
+
+const { items, class: className = "" } = Astro.props;
+---
+
+<section class:list={["hs", className]} data-hscroll>
+  <div class="hs-pin">
+    <div class="hs-track" data-hs-track>
+      {
+        items.map((it) => (
+          <figure
+            class:list={["hs-panel", `hs-panel--${it.size ?? "wide"}`]}
+            style={`--focus:${it.focus ?? "50% 50%"}`}
+          >
+            <div class="hs-frame">
+              <Picture
+                src={it.src}
+                alt={it.alt}
+                widths={[360, 560, 820, 1100]}
+                sizes="(min-width: 900px) 42vw, 76vw"
+                formats={["avif", "webp"]}
+                fallbackFormat="webp"
+                loading="lazy"
+                class="hs-img"
+              />
+            </div>
+            {(it.caption || it.sub) && (
+              <figcaption class="hs-cap">
+                {it.caption && <span class="hs-title u-serif">{it.caption}</span>}
+                {it.sub && <span class="hs-sub u-label">{it.sub}</span>}
+              </figcaption>
+            )}
+          </figure>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .hs {
+    position: relative;
+    background-color: var(--color-paper);
+  }
+
+  .hs-pin {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .hs-track {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 2.6vw, 2.75rem);
+    padding-inline: clamp(1.25rem, 5vw, 5rem);
+    will-change: transform;
+  }
+
+  .hs-panel {
+    flex: none;
+    margin: 0;
+  }
+  .hs-panel--wide {
+    width: clamp(17rem, 40vw, 34rem);
+  }
+  .hs-panel--tall {
+    width: clamp(12rem, 24vw, 21rem);
+  }
+
+  .hs-frame {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-void);
+  }
+  .hs-panel--wide .hs-frame {
+    aspect-ratio: 16 / 10;
+  }
+  .hs-panel--tall .hs-frame {
+    aspect-ratio: 4 / 5;
+  }
+
+  .hs-frame :global(.hs-img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+  }
+
+  .hs-cap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.7rem;
+    margin-top: 0.9rem;
+  }
+  .hs-title {
+    font-size: var(--text-h5);
+    color: var(--color-ink-2);
+    letter-spacing: 0.05em;
+  }
+  .hs-sub {
+    color: var(--color-ink-4);
+  }
+
+  /* ---------- The swipeable version ----------
+     What you get with no JS, and what reduced motion keeps. */
+  .hs-pin {
+    min-height: auto;
+    padding-block: clamp(2rem, 5vw, 4rem);
+  }
+  .hs-track {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .hs-track::-webkit-scrollbar {
+    display: none;
+  }
+  .hs-panel {
+    scroll-snap-align: center;
+  }
+
+  /* ---------- The pinned version ----------
+     Switched on only once the script has measured everything. */
+  .hs[data-hs="on"] .hs-pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 100svh;
+    padding-block: 0;
+  }
+  .hs[data-hs="on"] .hs-track {
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+
+  /* On a phone the panels were floating in a full screen of black.
+     Bigger frames in a shorter stage, so the wall fills the view. */
+  @media (max-width: 767px) {
+    .hs-panel--wide {
+      width: 78vw;
+    }
+    .hs-panel--tall {
+      width: 56vw;
+    }
+    .hs[data-hs="on"] .hs-pin {
+      height: 74svh;
+      min-height: 74svh;
+    }
+  }
+</style>
+
+<script>
+  import { onScroll, onResize, refresh, pinned, prefersReducedMotion } from "../lib/scroll";
+
+  document.querySelectorAll<HTMLElement>("[data-hscroll]").forEach((section) => {
+    const pin = section.querySelector<HTMLElement>(".hs-pin");
+    const track = section.querySelector<HTMLElement>("[data-hs-track]");
+    if (!pin || !track) return;
+
+    /* Leave the native scroller in place. */
+    if (prefersReducedMotion()) return;
+
+    /* The track moves faster than the page. At 1:1 a seventeen-panel
+       wall costs eleven screens of scrolling to get past, which is a
+       toll rather than a gallery. Half means one flick of the wheel
+       covers two panels and the section is over in about five. */
+    const SPEED = 0.5;
+
+    let distance = 0;
+
+    const measure = () => {
+      /* Turn pinning off to measure the track at its natural width,
+         then back on — otherwise the sticky height feeds back into
+         the number we are trying to read. */
+      section.removeAttribute("data-hs");
+      section.style.height = "";
+      const travel = track.scrollWidth - pin.clientWidth;
+
+      if (travel <= 0) {
+        /* Everything already fits: no pinning, no hijack. */
+        distance = 0;
+        track.style.transform = "";
+        return;
+      }
+
+      section.dataset.hs = "on";
+      distance = travel;
+      /* One screen to hold it, plus the scroll distance the track is
+         geared to. */
+      section.style.height = `${innerHeight + travel * SPEED}px`;
+    };
+
+    const update = () => {
+      if (!distance) return;
+      const p = pinned(section);
+      track.style.transform = `translate3d(${-(p * distance).toFixed(2)}px, 0, 0)`;
+    };
+
+    /* The panels are lazy images: the track's width is wrong until
+       they have their intrinsic size, so measure again as they land. */
+    let settle: number | undefined;
+    const remeasure = () => {
+      clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        measure();
+        refresh();
+      }, 60);
+    };
+
+    track.querySelectorAll("img").forEach((img) => {
+      if (!img.complete) img.addEventListener("load", remeasure, { once: true });
+    });
+
+    measure();
+    onScroll(update);
+    onResize(() => {
+      measure();
+      update();
+    });
+  });
+</script>

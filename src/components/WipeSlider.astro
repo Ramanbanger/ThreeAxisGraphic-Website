@@ -1,0 +1,301 @@
+---
+import { Picture } from "astro:assets";
+
+/* Single clean wipe. Drag the handle and the graphics come on in one
+   straight edge, like a squeegee crossing the panel.
+
+   The control is a real <input type="range">, kept visually hidden:
+   that buys keyboard arrows, Home/End and screen-reader support for
+   free, and the visible blade is just a skin over it.
+
+   Touch rule: on a phone only the handle drags, so a sideways swipe
+   anywhere else still scrolls the gallery it sits in. On a mouse you
+   can grab anywhere across the photo. */
+
+interface Props {
+  before: ImageMetadata;
+  after: ImageMetadata;
+  beforeAlt: string;
+  afterAlt: string;
+  label?: string;
+  sublabel?: string;
+  href?: string;
+  aspect?: string;
+  start?: number;
+  sizes?: string;
+  /* The hero is the LCP element: it must not be lazy, and it needs
+     candidates big enough for a 2x screen. */
+  priority?: boolean;
+  widths?: number[];
+  /* object-position for the cover crop. Both layers get the same
+     value or the wipe stops registering. */
+  focus?: string;
+}
+
+const {
+  before,
+  after,
+  beforeAlt,
+  afterAlt,
+  label = "",
+  sublabel = "",
+  href,
+  aspect = "4 / 3",
+  start = 50,
+  sizes = "(min-width: 1024px) 33vw, 88vw",
+  priority = false,
+  widths = [400, 600, 800, 1000, 1400],
+  focus = "50% 50%",
+} = Astro.props;
+
+const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<figure class="ws" style={`--x-start:${start}%; --aspect:${aspect}; --focus:${focus}`} data-wipe>
+  <div class="ws-stage">
+    <Picture
+      src={before}
+      alt={beforeAlt}
+      widths={widths}
+      sizes={sizes}
+      formats={["avif", "webp"]}
+      fallbackFormat="webp"
+      loading={priority ? "eager" : "lazy"}
+      {...(priority ? { fetchpriority: "high" } : {})}
+      class="ws-img"
+    />
+
+    <div class="ws-after">
+      <Picture
+        src={after}
+        alt={afterAlt}
+        widths={widths}
+        sizes={sizes}
+        formats={["avif", "webp"]}
+        fallbackFormat="webp"
+        loading={priority ? "eager" : "lazy"}
+        {...(priority ? { fetchpriority: "high" } : {})}
+        class="ws-img"
+      />
+    </div>
+
+    <span class="ws-line" aria-hidden="true">
+      <span class="ws-grip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M9 7l-4 5 4 5M15 7l4 5-4 5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>
+    </span>
+
+    <span class="ws-tag ws-tag--before" aria-hidden="true">Before</span>
+    <span class="ws-tag ws-tag--after" aria-hidden="true">After</span>
+
+    <label class="sr-only" for={uid}>
+      {label ? `${label}: reveal the applied graphics` : "Reveal the applied graphics"}
+    </label>
+    <input
+      class="ws-range"
+      id={uid}
+      type="range"
+      min="0"
+      max="100"
+      value={String(start)}
+      step="0.1"
+    />
+  </div>
+
+  {
+    (label || sublabel) && (
+      <figcaption class="ws-cap">
+        {href ? (
+          <a href={href} class="ws-title">{label}</a>
+        ) : (
+          <span class="ws-title">{label}</span>
+        )}
+        {sublabel && <span class="ws-sub">{sublabel}</span>}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .ws {
+    margin: 0;
+    /* Kept indirect so a stylesheet rule can still win before JS
+       runs — that is what the hero's no-JS checkbox overrides. */
+    --x: var(--x-start, 50%);
+  }
+
+  .ws-stage {
+    position: relative;
+    aspect-ratio: var(--aspect);
+    overflow: hidden;
+    background-color: var(--color-void);
+    /* Sideways swipes belong to the gallery, not the wipe. */
+    touch-action: pan-x pan-y;
+  }
+
+  .ws-stage :global(.ws-img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  /* One straight edge. That is the whole trick. */
+  .ws-after {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - var(--x)) 0 0);
+  }
+
+  .ws-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--x);
+    width: 2px;
+    margin-left: -1px;
+    background: var(--color-lime);
+    pointer-events: none;
+  }
+
+  .ws-grip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -1.375rem 0 0 -1.375rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-lime);
+    color: var(--color-evergreen);
+    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.9);
+    pointer-events: auto;
+    cursor: ew-resize;
+    touch-action: none; /* the handle owns its gesture */
+  }
+  .ws-grip svg { width: 1.1rem; height: 1.1rem; }
+
+  .ws-tag {
+    position: absolute;
+    top: 0.6rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-pill);
+    background: rgb(0 0 0 / 0.55);
+    font-family: var(--font-display);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-2);
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+  .ws-tag--before { right: 0.6rem; }
+  .ws-tag--after { left: 0.6rem; color: var(--color-lime); }
+
+  /* The real control, kept off-screen but focusable. */
+  .ws-range {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ws-range:focus-visible ~ .ws-line .ws-grip {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  .ws-cap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.85rem;
+  }
+  .ws-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-h5);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-ink);
+  }
+  a.ws-title:hover { color: var(--color-lime); }
+  .ws-sub {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-wipe]").forEach((fig) => {
+    const stage = fig.querySelector<HTMLElement>(".ws-stage");
+    const range = fig.querySelector<HTMLInputElement>(".ws-range");
+    const grip = fig.querySelector<HTMLElement>(".ws-grip");
+    if (!stage || !range || !grip) return;
+
+    const set = (pct: number) => {
+      const v = Math.max(0, Math.min(100, pct));
+      fig.style.setProperty("--x", `${v}%`);
+      range.value = String(v);
+    };
+
+    const fromClientX = (clientX: number) => {
+      const r = stage.getBoundingClientRect();
+      return ((clientX - r.left) / r.width) * 100;
+    };
+
+    // Keyboard, and anything else that drives the input.
+    range.addEventListener("input", () => set(parseFloat(range.value)));
+
+    let dragging = false;
+
+    const start = (e: PointerEvent, el: HTMLElement) => {
+      dragging = true;
+      el.setPointerCapture(e.pointerId);
+      set(fromClientX(e.clientX));
+    };
+
+    // Handle: always draggable, on every input type.
+    grip.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      start(e, grip);
+    });
+    grip.addEventListener("pointermove", (e) => {
+      if (dragging) set(fromClientX(e.clientX));
+    });
+
+    /* Anywhere on the photo works for mouse and pen. Touch is left
+       alone so the gallery can still be swiped sideways. */
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") return;
+      if (e.target === grip || grip.contains(e.target as Node)) return;
+      start(e, stage);
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (dragging && e.pointerType !== "touch") set(fromClientX(e.clientX));
+    });
+
+    const end = () => (dragging = false);
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+  });
+</script>

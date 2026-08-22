@@ -1,0 +1,134 @@
+---
+import Logo from "./Logo.astro";
+
+/* Three columns: navigation, centred wordmark, one action.
+
+   In `overlay` mode it sits on top of a full-bleed hero rather than
+   above it, so the picture starts at the top of the screen with
+   nothing between it and the browser chrome. Everything is set in
+   the micro voice — at this scale the header is a caption, and the
+   photograph is the page.
+
+   Phones get the wordmark on its own line with the links centred
+   underneath, and no Call button: the sticky bar already owns that. */
+
+interface Props {
+  tel: string;
+  current?: string;
+  /* Float over the section below instead of taking up space. */
+  overlay?: boolean;
+  class?: string;
+}
+const { tel, current = "", overlay = false, class: className = "" } = Astro.props;
+
+const links = [
+  ["/work/", "Work"],
+  ["/services/", "Services"],
+  ["/materials/", "Materials"],
+  ["/contact/", "Contact"],
+];
+---
+
+<header class:list={["sh", overlay && "sh--overlay", className]}>
+  <nav class="sh-nav" aria-label="Main">
+    {
+      links.map(([href, label]) => (
+        <a
+          href={href}
+          aria-current={current === href ? "page" : undefined}
+          class:list={["sh-link", current === href && "is-current"]}
+        >
+          {label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <a href="/" aria-label="Three Axis Graphics — home" class="sh-brand">
+    <Logo height={34} withWordmark />
+  </a>
+
+  <div class="sh-action">
+    <a href={`tel:${tel}`} class="sh-link sh-link--action">Call the shop</a>
+  </div>
+</header>
+
+<style>
+  .sh {
+    position: relative;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding-block: clamp(1.1rem, 2.2vw, 1.75rem);
+    padding-inline: clamp(1.25rem, 5vw, 5rem);
+  }
+
+  .sh--overlay {
+    position: absolute;
+    inset: 0 0 auto 0;
+  }
+
+  .sh-nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 2.4vw, 2.25rem);
+    justify-self: start;
+  }
+
+  .sh-brand {
+    justify-self: center;
+    display: inline-flex;
+  }
+
+  .sh-action {
+    justify-self: end;
+  }
+
+  .sh-link {
+    font-family: var(--font-display);
+    font-size: var(--text-micro);
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+    transition: color 260ms var(--ease-out-soft);
+    /* A 11px link still needs a thumb-sized hit area. */
+    padding-block: 0.75rem;
+  }
+  .sh-link:hover,
+  .sh-link.is-current {
+    color: var(--color-ink);
+  }
+  .sh-link--action {
+    color: var(--color-ink);
+  }
+  .sh-link--action:hover {
+    color: var(--color-lime);
+  }
+
+  /* --- Phone: wordmark first, links centred under it, no action. --- */
+  @media (max-width: 767px) {
+    .sh {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 0.25rem;
+      text-align: center;
+    }
+    .sh-brand {
+      order: -1;
+      justify-self: center;
+    }
+    .sh-nav {
+      justify-self: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 1.15rem;
+    }
+    .sh-action {
+      display: none;
+    }
+  }
+</style>

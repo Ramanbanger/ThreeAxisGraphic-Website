@@ -1,0 +1,92 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import GalleryGrid from "../../components/GalleryGrid.astro";
+import Lightbox from "../../components/Lightbox.astro";
+import type { Shot } from "../../components/Lightbox.astro";
+import Button from "../../components/Button.astro";
+import { SERVICE_LABELS } from "../../content.config";
+
+const projects = (await getCollection("projects")).sort(
+  (a, b) => (b.data.installYear ?? 0) - (a.data.installYear ?? 0),
+);
+
+/* One tile per photo, not per project — this page is a wall of work,
+   and a job with three photos should show three. Projects with no
+   usable photo yet simply don't appear here; they still have a page. */
+/* Finished work only. The bare clean plates are the "before" half of
+   the wipe on the homepage — on this page they are just photos of
+   undecorated vehicles, which is not what anyone came to see. */
+const shots: Shot[] = projects.flatMap((p) =>
+  p.data.images
+    .filter((img) => img.view !== "before")
+    .map((img) => ({
+    image: img.src,
+    alt: img.alt,
+    title: p.data.title,
+    href: `/work/${p.id}/`,
+    client: p.data.client,
+    vehicleType: p.data.vehicleType,
+    location: p.data.location,
+    service: p.data.service ? SERVICE_LABELS[p.data.service] : undefined,
+    vinyl: p.data.vinyl,
+    coverage:
+      p.data.coveragePercent !== undefined
+        ? `${p.data.coveragePercent}%`
+        : undefined,
+      year: p.data.installYear !== undefined ? String(p.data.installYear) : undefined,
+    })),
+);
+
+const pending = projects.length - new Set(
+  projects.filter((p) => p.data.images.length > 0).map((p) => p.id),
+).size;
+---
+
+<Layout
+  title="Our work · Vehicle graphics in Ottawa"
+  description="Vehicle wraps, decals, window graphics and fleet lettering installed in Ottawa and the surrounding area."
+>
+  <main class="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+    <header class="max-w-2xl">
+      <p class="font-mono text-micro tracking-micro text-emerald uppercase">
+        Ottawa &amp; surrounding area
+      </p>
+      <h1 class="mt-5 text-h1">Our work</h1>
+      <p class="mt-6 text-lead text-ink-2">
+        Every vehicle here left our shop. Tap any photo to see the full frame
+        and what went into the job.
+      </p>
+      <p class="mt-6 font-mono text-micro tracking-micro text-ink-3 uppercase">
+        {shots.length} photos · {projects.length} projects
+      </p>
+    </header>
+
+    <div class="mt-12 sm:mt-16">
+      {
+        shots.length > 0 ? (
+          <GalleryGrid shots={shots} />
+        ) : (
+          <div class="rounded-card border border-dashed border-line-2 px-6 py-20 text-center">
+            <p class="u-label">No photos published yet</p>
+          </div>
+        )
+      }
+    </div>
+
+    {
+      pending > 0 && (
+        <p class="mt-8 font-mono text-micro tracking-micro text-ink-4 uppercase">
+          {pending} more {pending === 1 ? "project" : "projects"} awaiting photos
+        </p>
+      )
+    }
+
+    <div class="mt-20 flex flex-wrap items-center gap-4 border-t border-line pt-10">
+      <p class="text-body text-ink-2">Want yours on this wall?</p>
+      <Button href="tel:+15199815525" variant="accent">Call the shop</Button>
+    </div>
+  </main>
+
+  {shots.length > 0 && <Lightbox shots={shots} />}
+</Layout>

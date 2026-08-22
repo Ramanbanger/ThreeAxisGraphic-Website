@@ -1,0 +1,371 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Button from "../components/Button.astro";
+import SegmentedControl from "../components/SegmentedControl.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import DepthSlider from "../components/DepthSlider.astro";
+import ScrollWords from "../components/ScrollWords.astro";
+import SqueegeeHero from "../components/SqueegeeHero.astro";
+import sqBefore from "../assets/projects/trust-construction-hood/before.jpg";
+import sqAfter from "../assets/projects/trust-construction-hood/after.jpg";
+
+const paper = [
+  ["paper", "#F6F2EA", "Page"],
+  ["paper-2", "#EFEADE", "Alt section"],
+  ["paper-3", "#E6E0D1", "Track / pressed"],
+  ["line", "#DDD5C4", "Hairline"],
+  ["line-2", "#CBC2AD", "Hairline, interactive"],
+];
+
+const green = [
+  ["evergreen", "#1F3326", "Ink + photo panel"],
+  ["evergreen-deep", "#16261C", "Panel floor"],
+  ["emerald", "#347B66", "Links, marks"],
+  ["sage", "#6FA99F", "Tint, outlines"],
+  ["lime", "#CFF56E", "The accent"],
+  ["lime-deep", "#B8E04F", "Accent hover"],
+];
+
+const inks = [
+  ["ink", "#1F3326", "Headings, body"],
+  ["ink-2", "#46584C", "Secondary"],
+  ["ink-3", "#5E6F63", "Muted, labels"],
+  ["ink-4", "#8B978D", "Disabled"],
+];
+
+const headings = [
+  ["text-d1", "Display", "Squeegee"],
+  ["text-h1", "H1", "Fleet graphics"],
+  ["text-h2", "H2", "Full printed wraps"],
+  ["text-h3", "H3", "Rear window graphics"],
+  ["text-h4", "H4", "Box truck lettering"],
+  ["text-h5", "H5", "Cut vinyl decals"],
+  ["text-h6", "H6", "Trailer panels"],
+];
+
+const sections = [
+  ["01", "Hero"],
+  ["02", "Colour"],
+  ["03", "Type"],
+  ["04", "Buttons"],
+  ["05", "Cards"],
+  ["06", "Slider"],
+  ["07", "Scroll"],
+];
+---
+
+<Layout
+  noindex
+  title="Style guide · Three Axis Graphics"
+  description="Internal design system reference: colour, type, buttons, cards, slider, motion."
+>
+  <main class="mx-auto max-w-6xl px-5 pt-10 pb-32 sm:px-8">
+    <!-- ===== 01 Hero ===== -->
+    <section id="s01">
+      <SqueegeeHero
+        eyebrow="Vehicle graphics · Ottawa, Ontario"
+        headline="We put your name"
+        headlineAlt="on the road."
+        blurb="Cut vinyl, printed wraps and fleet lettering, applied in-shop and specced so unit six matches unit one."
+        before={sqBefore}
+        after={sqAfter}
+        beforeAlt="Bare black minivan hood before the decal was applied"
+        afterAlt="Cut vinyl TRUST Construction and Renovations logo applied to the hood of a black minivan"
+      />
+    </section>
+
+    <!-- ===== Masthead ===== -->
+    <header class="mt-28 border-t border-line pt-12">
+      <p class="u-label text-emerald">Design system · v0.2</p>
+      <h1 class="mt-5 text-h1">Style guide</h1>
+      <p class="mt-6 max-w-xl text-lead text-ink-2">
+        Every token and component, on the paper it ships on. Nothing here is a
+        page — it is the parts bin.
+      </p>
+      <nav class="mt-10 flex flex-wrap gap-x-6 gap-y-3">
+        {
+          sections.map(([n, label]) => (
+            <a
+              href={`#s${n}`}
+              class="group font-mono text-micro tracking-micro uppercase text-ink-3 hover:text-lime"
+            >
+              <span class="text-ink-3 group-hover:text-emerald">{n}</span>
+              <span class="ml-2">{label}</span>
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+
+    <!-- ===== 02 Colour ===== -->
+    <section id="s02" class="pt-20 sm:pt-28">
+      <p class="u-label"><span class="text-emerald">02</span> · Colour</p>
+      <h2 class="mt-4 text-h2">Palette</h2>
+      <p class="mt-5 max-w-xl text-body text-ink-2">
+        Warm paper, evergreen ink, one lime accent. Photos never sit on the
+        paper — they go inside an evergreen panel, which is what keeps a phone
+        photo shot in a parking lot looking deliberate.
+      </p>
+
+      {
+        [
+          ["Paper", paper],
+          ["Evergreen ramp", green],
+          ["Ink on paper", inks],
+        ].map(([group, rows]) => (
+          <div class="mt-12">
+            <h3 class="u-label text-ink-2">{group}</h3>
+            <ul class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              {(rows as string[][]).map(([name, hex, note]) => (
+                <li>
+                  <span
+                    class="block h-20 w-full rounded-chip border border-line"
+                    style={`background-color:${hex}`}
+                  />
+                  <p class="mt-3 font-mono text-micro tracking-micro text-ink">
+                    {name}
+                  </p>
+                  <p class="mt-1 font-mono text-micro tracking-micro text-ink-4 uppercase">
+                    {hex}
+                  </p>
+                  <p class="mt-1.5 text-small text-ink-3">{note}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </section>
+
+    <!-- ===== 03 Type ===== -->
+    <section id="s03" class="pt-20 sm:pt-28">
+      <p class="u-label"><span class="text-emerald">03</span> · Type</p>
+      <h2 class="mt-4 text-h2">Typography</h2>
+
+      <div class="mt-12 grid gap-4 sm:grid-cols-2">
+        <div class="rounded-card border border-line bg-paper-2 p-6">
+          <p class="u-label">Family A · structure</p>
+          <p class="mt-4 text-h3">Archivo</p>
+          <p class="mt-3 text-small text-ink-3">
+            Headings, body, navigation.
+          </p>
+          <p class="mt-5 text-h4">ABCDEFGHIJKLM 0123456789</p>
+        </div>
+        <div class="rounded-card border border-line bg-paper-2 p-6">
+          <p class="u-label">Family B · data</p>
+          <p class="mt-4 font-mono text-h3">JetBrains Mono</p>
+          <p class="mt-3 text-small text-ink-3">
+            Labels, specs, measurements, part numbers.
+          </p>
+          <p class="mt-5 font-mono text-h5">3M IJ180 · 1080MM · 2024</p>
+        </div>
+      </div>
+
+      <h3 class="u-label mt-16 text-ink-2">Headings</h3>
+      <div class="mt-4 border-t border-line">
+        {
+          headings.map(([cls, role, sample]) => (
+            <div class="grid gap-3 border-b border-line py-7 sm:grid-cols-[7rem_1fr] sm:gap-6">
+              <div class="font-mono text-micro tracking-micro text-ink-4 uppercase sm:pt-2">
+                <span class="text-ink-2">{role}</span>
+                <span class="mt-1 block">{cls}</span>
+              </div>
+              <p class={cls}>{sample}</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <h3 class="u-label mt-16 text-ink-2">Body</h3>
+      <div class="mt-4 border-t border-line">
+        <div class="grid gap-3 border-b border-line py-7 sm:grid-cols-[7rem_1fr] sm:gap-6">
+          <p class="font-mono text-micro tracking-micro text-ink-4 uppercase sm:pt-2">
+            text-lead
+          </p>
+          <p class="max-w-2xl text-lead">
+            Sixteen trucks, one spec sheet. Every unit leaves the shop with the
+            same logo placement and the same door height.
+          </p>
+        </div>
+        <div class="grid gap-3 border-b border-line py-7 sm:grid-cols-[7rem_1fr] sm:gap-6">
+          <p class="font-mono text-micro tracking-micro text-ink-4 uppercase sm:pt-2">
+            text-body
+          </p>
+          <p class="max-w-2xl text-body text-ink-2">
+            Cast vinyl over a cleaned and de-waxed panel, squeegeed from the
+            centre out, post-heated on every rivet and recess. Printed panels
+            are laminated for UV and salt. Rear window graphics use perforated
+            film so the view out stays clear.
+          </p>
+        </div>
+        <div class="grid gap-3 border-b border-line py-7 sm:grid-cols-[7rem_1fr] sm:gap-6">
+          <p class="font-mono text-micro tracking-micro text-ink-4 uppercase sm:pt-2">
+            text-small
+          </p>
+          <p class="max-w-2xl text-small text-ink-3">
+            Turnaround on a single van is two days once artwork is approved.
+          </p>
+        </div>
+        <div class="grid gap-3 border-b border-line py-7 sm:grid-cols-[7rem_1fr] sm:gap-6">
+          <p class="font-mono text-micro tracking-micro text-ink-4 uppercase sm:pt-2">
+            u-label
+          </p>
+          <p class="u-label">Partial wrap · 2024 · Ottawa</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 04 Buttons ===== -->
+    <section id="s04" class="pt-20 sm:pt-28">
+      <p class="u-label"><span class="text-emerald">04</span> · Buttons</p>
+      <h2 class="mt-4 text-h2">Buttons</h2>
+      <p class="mt-5 max-w-xl text-body text-ink-2">
+        Hover one: the trailing arrow slides out and fades, a second arrow
+        slides in from the left, and the label shifts across to meet it. Pure
+        CSS, and it flattens to a plain state change under reduced-motion.
+      </p>
+
+      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="rounded-card border border-line p-6">
+          <p class="u-label">Primary</p>
+          <div class="mt-5 flex flex-col items-start gap-3">
+            <Button size="lg">Get a quote</Button>
+            <Button>Get a quote</Button>
+            <Button size="sm">Quote</Button>
+          </div>
+        </div>
+        <div class="rounded-card border border-line p-6">
+          <p class="u-label">Accent</p>
+          <div class="mt-5 flex flex-col items-start gap-3">
+            <Button variant="accent" size="lg">Book the fleet</Button>
+            <Button variant="accent">Book the fleet</Button>
+            <Button variant="accent" size="sm">Book</Button>
+          </div>
+        </div>
+        <div class="rounded-card border border-line p-6">
+          <p class="u-label">Secondary</p>
+          <div class="mt-5 flex flex-col items-start gap-3">
+            <Button variant="secondary" size="lg">See the work</Button>
+            <Button variant="secondary">See the work</Button>
+            <Button variant="secondary" size="sm">Work</Button>
+          </div>
+        </div>
+        <div class="rounded-card border border-line p-6">
+          <p class="u-label">Ghost</p>
+          <div class="mt-5 flex flex-col items-start gap-3">
+            <Button variant="ghost">Fleet enquiry</Button>
+            <Button variant="ghost" arrow={false}>No arrow</Button>
+          </div>
+        </div>
+        <div class="rounded-card bg-paper-2 p-6">
+          <p class="u-label text-on-dark-3">Inverse · on evergreen</p>
+          <div class="mt-5 flex flex-col items-start gap-3">
+            <Button variant="inverse">Call the shop</Button>
+            <Button variant="accent">Book the fleet</Button>
+          </div>
+        </div>
+        <div class="rounded-card border border-line p-6">
+          <p class="u-label">Disabled · tap-to-call</p>
+          <div class="mt-5 flex flex-col items-start gap-3">
+            <Button disabled>Booked out</Button>
+            <Button href="tel:+15199815525" variant="accent">Call the shop</Button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-8 rounded-card border border-line p-6">
+        <p class="u-label">Segmented control</p>
+        <div class="mt-5">
+          <SegmentedControl items={["All", "Fleet", "Personal", "Trailers"]} />
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 05 Cards ===== -->
+    <section id="s05" class="pt-20 sm:pt-28">
+      <p class="u-label"><span class="text-emerald">05</span> · Cards</p>
+      <h2 class="mt-4 text-h2">Project card</h2>
+      <p class="mt-5 max-w-xl text-body text-ink-2">
+        The photo is the card — it bleeds to all four edges and every label sits
+        on it over a scrim. The pill row switches Before / After, which is the
+        pair of photos a wrap shop always has. Slots stay empty until real work
+        photos land in the repo.
+      </p>
+
+      <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ProjectCard
+          title="Six-van service fleet"
+          service="Full printed wrap"
+          client="Six-van service fleet" vehicleType="Ford Transit 250"
+          year="2024"
+          views={[{ label: "Before" }, { label: "After" }]}
+        />
+        <ProjectCard
+          title="Contractor pickup"
+          service="Cut vinyl decals"
+          client="Contractor pickup" vehicleType="RAM 1500 crew"
+          year="2025"
+          href="#s05"
+        />
+        <ProjectCard
+          title="Food truck rear panel"
+          service="Rear window graphics"
+          client="Food truck" vehicleType="Grumman step van"
+          year="2025"
+          location="Ottawa, ON"
+        />
+      </div>
+    </section>
+
+    <!-- ===== 06 Slider ===== -->
+    <section id="s06" class="pt-20 sm:pt-28">
+      <p class="u-label"><span class="text-emerald">06</span> · Slider</p>
+      <h2 class="mt-4 text-h2">Depth slider</h2>
+      <p class="mt-5 max-w-xl text-body text-ink-2">
+        Neighbours step down in scale and tuck in behind the centre slide, so
+        the row has depth rather than just sliding. Drag, arrow keys, the dots
+        or the slides themselves all drive it.
+      </p>
+
+      <div class="mt-12">
+        <DepthSlider
+          slides={[
+            { label: "Panel 01", caption: "Door · driver side" },
+            { label: "Panel 02", caption: "Rear quarter" },
+            { label: "Panel 03", caption: "Tailgate" },
+            { label: "Panel 04", caption: "Box side" },
+            { label: "Panel 05", caption: "Rear window" },
+          ]}
+        />
+      </div>
+    </section>
+
+    <!-- ===== 07 Scroll ===== -->
+    <section id="s07" class="pt-20 sm:pt-28">
+      <p class="u-label"><span class="text-emerald">07</span> · Scroll</p>
+      <h2 class="mt-4 text-h2">Scroll motion</h2>
+      <p class="mt-5 max-w-xl text-body text-ink-2">
+        Oversized words drift diagonally through the frame as the section
+        passes. Built on CSS scroll-driven animation — no JavaScript, no
+        scroll listener, and it holds still entirely under reduced-motion.
+      </p>
+
+      <div class="mt-12">
+        <ScrollWords
+          eyebrow="What we do"
+          words={[
+            "Cut vinyl",
+            "Rear windows",
+            "Partial wraps",
+            "Full wraps",
+            "Trailers",
+          ]}
+        />
+      </div>
+    </section>
+
+    <footer class="mt-24 border-t border-line pt-6">
+      <p class="u-label">End of system · nothing below this line is a page</p>
+    </footer>
+  </main>
+</Layout>

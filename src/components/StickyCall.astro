@@ -1,0 +1,54 @@
+---
+/* Sticky tap-to-call. CLAUDE.md: much of the traffic is a phone in a
+   parking lot, so the number is never more than a thumb away. Phone
+   only — on desktop the header button already carries it. */
+interface Props {
+  tel: string;
+  display?: string;
+}
+const { tel, display = "Call the shop" } = Astro.props;
+---
+
+<a class="sticky-call" href={`tel:${tel}`}>
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+    <path
+      d="M4.5 3h3l1.5 3.5-2 1.5a10 10 0 005 5l1.5-2L17 12.5v3a1.5 1.5 0 01-1.6 1.5A13 13 0 013 4.6 1.5 1.5 0 014.5 3z"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+  <span>{display}</span>
+</a>
+
+<style>
+  .sticky-call {
+    position: fixed;
+    z-index: 60;
+    left: 1rem;
+    right: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3.25rem;
+    border-radius: var(--radius-pill);
+    /* The one thing on a near-black page that has to be found in a
+       parking lot in daylight. */
+    background: var(--color-lime);
+    color: var(--color-on-accent);
+    font-family: var(--font-display);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.9);
+  }
+  .sticky-call:active { background: var(--color-lime-deep); }
+  .sticky-call svg { width: 1.05rem; height: 1.05rem; }
+
+  /* Phones only. */
+  @media (min-width: 768px) {
+    .sticky-call { display: none; }
+  }
+</style>

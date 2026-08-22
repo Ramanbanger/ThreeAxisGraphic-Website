@@ -1,0 +1,139 @@
+---
+import { Picture } from "astro:assets";
+
+/* Three photographs, staggered, running off both edges of the screen.
+
+   This is the piece that replaced the grid of equal cards. Nothing
+   here shares a baseline: the outer two bleed past the viewport edge
+   and sit at different heights, and the middle one is taller and
+   starts higher. The eye reads it as one composition rather than as
+   three things in boxes, and there is no leftover gutter for empty
+   space to collect in.
+
+   Feed it exactly three. Two of the three are cropped by the edge of
+   the screen, so put the least important frames on the outside. */
+
+interface Props {
+  items: { src: ImageMetadata; alt: string; focus?: string }[];
+  class?: string;
+}
+
+const { items, class: className = "" } = Astro.props;
+const [left, centre, right] = items;
+---
+
+<div class:list={["cl", className]}>
+  <figure class="cl-item cl-item--left" style={`--focus:${left.focus ?? "50% 50%"}`}>
+    <Picture
+      src={left.src}
+      alt={left.alt}
+      widths={[320, 480, 720, 960]}
+      sizes="(min-width: 900px) 30vw, 62vw"
+      formats={["avif", "webp"]}
+      fallbackFormat="webp"
+      loading="lazy"
+      class="cl-img"
+    />
+  </figure>
+
+  <figure class="cl-item cl-item--centre" style={`--focus:${centre.focus ?? "50% 50%"}`}>
+    <Picture
+      src={centre.src}
+      alt={centre.alt}
+      widths={[420, 640, 900, 1300]}
+      sizes="(min-width: 900px) 44vw, 92vw"
+      formats={["avif", "webp"]}
+      fallbackFormat="webp"
+      loading="lazy"
+      class="cl-img"
+    />
+  </figure>
+
+  <figure class="cl-item cl-item--right" style={`--focus:${right.focus ?? "50% 50%"}`}>
+    <Picture
+      src={right.src}
+      alt={right.alt}
+      widths={[320, 480, 720, 960]}
+      sizes="(min-width: 900px) 30vw, 62vw"
+      formats={["avif", "webp"]}
+      fallbackFormat="webp"
+      loading="lazy"
+      class="cl-img"
+    />
+  </figure>
+</div>
+
+<style>
+  .cl {
+    display: grid;
+    align-items: start;
+    gap: 0;
+  }
+
+  .cl-item {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--color-void);
+  }
+
+  .cl-item :global(.cl-img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+  }
+
+  /* --- Phone: a stagger down the page, each frame taking one edge
+     and leaving the other, so the column never reads as a stack of
+     centred cards. --- */
+  @media (max-width: 899px) {
+    .cl {
+      grid-template-columns: 1fr;
+      row-gap: clamp(1rem, 4vw, 2rem);
+    }
+    .cl-item--left {
+      width: 78%;
+      margin-right: auto;
+      margin-left: calc(clamp(1.25rem, 5vw, 2.5rem) * -1);
+      aspect-ratio: 4 / 5;
+    }
+    .cl-item--centre {
+      width: 92%;
+      margin-left: auto;
+      margin-right: calc(clamp(1.25rem, 5vw, 2.5rem) * -1);
+      aspect-ratio: 4 / 3;
+    }
+    .cl-item--right {
+      width: 66%;
+      margin-left: 18%;
+      aspect-ratio: 1 / 1;
+    }
+  }
+
+  /* --- Desktop: three columns, the outer two pushed past the
+     viewport edge by their own margin. --- */
+  @media (min-width: 900px) {
+    .cl {
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.3fr) minmax(0, 0.92fr);
+      column-gap: clamp(1rem, 2.4vw, 2.5rem);
+      /* Pull the whole row wider than its container so the outer
+         frames are genuinely cut by the screen. */
+      margin-inline: clamp(-6rem, -5vw, -2rem);
+      align-items: start;
+    }
+
+    .cl-item--left {
+      aspect-ratio: 3 / 4;
+      margin-top: clamp(3rem, 7vw, 8rem);
+    }
+    .cl-item--centre {
+      aspect-ratio: 5 / 7;
+    }
+    .cl-item--right {
+      aspect-ratio: 3 / 4;
+      margin-top: clamp(6rem, 13vw, 15rem);
+    }
+  }
+</style>

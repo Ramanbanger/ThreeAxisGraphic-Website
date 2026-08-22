@@ -1,0 +1,74 @@
+---
+import { Picture } from "astro:assets";
+import type { Shot } from "./Lightbox.astro";
+
+/* The customer-facing wall of work: uniform square crops on an
+   black ground so photos shot in different light and different
+   seasons read as one set. The full uncropped frame is one tap away
+   in the lightbox. */
+
+interface Props {
+  shots: Shot[];
+}
+
+const { shots } = Astro.props;
+---
+
+<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+  {
+    shots.map((s, i) => (
+      <li>
+        <button
+          type="button"
+          data-lb-open={i}
+          class="gal group relative block w-full overflow-hidden bg-void"
+        >
+          <Picture
+            src={s.image}
+            alt=""
+            widths={[300, 600, 900]}
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            formats={["avif", "webp"]}
+            fallbackFormat="webp"
+            loading={i < 4 ? "eager" : "lazy"}
+            class="aspect-square h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          />
+
+          <span class="gal-veil absolute inset-0" aria-hidden="true" />
+
+          <span class="pointer-events-none absolute inset-x-0 bottom-0 p-3 text-left">
+            <span class="block truncate font-mono text-micro tracking-micro text-ink uppercase">
+              {s.client ?? s.title}
+            </span>
+            <span class="sr-only">, open photo</span>
+            {s.service && (
+              <span class="mt-0.5 block truncate font-mono text-micro tracking-micro text-lime uppercase">
+                {s.service}
+              </span>
+            )}
+          </span>
+        </button>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  /* Labels stay readable on a bright sky without hiding the photo. */
+  .gal-veil {
+    background: linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.85) 0%,
+      rgb(0 0 0 / 0.3) 38%,
+      rgb(0 0 0 / 0) 62%
+    );
+    opacity: 0.85;
+    transition: opacity 300ms var(--ease-out-soft);
+  }
+  .gal:hover .gal-veil { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gal :global(img) { transition: none; }
+    .gal:hover :global(img) { transform: none; }
+  }
+</style>

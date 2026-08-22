@@ -1,0 +1,121 @@
+---
+/* The house headline: a short script line riding over a line of
+   light serif caps.
+
+   The two are set as one optical unit — the script sits low enough
+   that its descenders cross into the caps line, which is what stops
+   it reading as two separate headings stacked up.
+
+   Keep `script` to three words. A copperplate face at this size
+   stops being readable past that, and the caps line is where the
+   actual information lives. */
+
+interface Props {
+  script?: string;
+  caps: string;
+  /* `cinema` is the hero. `d1` is a section head. */
+  size?: "cinema" | "d1" | "h1" | "h2";
+  align?: "center" | "left";
+  as?: "h1" | "h2" | "h3" | "p";
+  /* Sits above the lockup in micro caps. */
+  eyebrow?: string;
+  /* Off for a lockup that is already inside something animating. */
+  animate?: boolean;
+  class?: string;
+}
+
+const {
+  script = "",
+  caps,
+  size = "d1",
+  align = "center",
+  as = "h2",
+  eyebrow = "",
+  animate = true,
+  class: className = "",
+} = Astro.props;
+
+const Tag = as;
+
+const capsSize = {
+  cinema: "var(--text-cinema)",
+  d1: "var(--text-d1)",
+  h1: "var(--text-h1)",
+  h2: "var(--text-h2)",
+}[size];
+
+/* The script runs a touch smaller than its caps line at every size,
+   so the caps stay the dominant voice. */
+const scriptSize = {
+  cinema: "clamp(2.1rem, 6.2vw, 5.75rem)",
+  d1: "clamp(1.9rem, 5vw, 4.25rem)",
+  h1: "clamp(1.6rem, 3.9vw, 3.25rem)",
+  h2: "clamp(1.4rem, 3.1vw, 2.5rem)",
+}[size];
+---
+
+<div
+  class:list={["lk", `lk--${align}`, className]}
+  style={`--caps-size:${capsSize}; --script-size:${scriptSize}`}
+>
+  {eyebrow && (
+    <p class="lk-eyebrow u-label" {...(animate ? { "data-reveal": true } : {})}>
+      {eyebrow}
+    </p>
+  )}
+  <Tag class="lk-head">
+    {script && (
+      <span
+        class="lk-script u-script"
+        {...(animate
+          ? { "data-reveal": true, "data-reveal-delay": true, style: "--reveal-delay:80ms" }
+          : {})}
+      >
+        {script}
+      </span>
+    )}
+    <span class="lk-caps u-serif" {...(animate ? { "data-reveal": "chars" } : {})}>
+      {caps}
+    </span>
+  </Tag>
+</div>
+
+<style>
+  .lk--center {
+    text-align: center;
+  }
+  .lk--left {
+    text-align: left;
+  }
+
+  .lk-eyebrow {
+    margin-bottom: 1.75rem;
+  }
+
+  .lk-head {
+    display: block;
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .lk-script {
+    display: block;
+    font-size: var(--script-size);
+    /* Optical, not metric: Pinyon carries a lot of air under its
+       baseline, so the caps line is pulled up into it. */
+    margin-bottom: -0.16em;
+  }
+
+  .lk-caps {
+    display: block;
+    font-size: var(--caps-size);
+    line-height: 0.94;
+    letter-spacing: 0.012em;
+    text-wrap: balance;
+  }
+
+  /* Without a script line there is nothing to tuck under. */
+  .lk-head:not(:has(.lk-script)) .lk-caps {
+    margin-top: 0;
+  }
+</style>

@@ -1,0 +1,118 @@
+---
+import Button from "./Button.astro";
+import WipeSlider from "./WipeSlider.astro";
+import Logo from "./Logo.astro";
+
+/* Hero band: the same single clean wipe used across the work gallery.
+   Drag the handle and the graphics go on in one straight edge.
+
+   The CSS-only checkbox still works with JavaScript disabled — it
+   overrides --x, which the slider only sets inline once JS is live. */
+
+interface Props {
+  eyebrow?: string;
+  headline: string;
+  headlineAlt?: string;
+  blurb?: string;
+  before: ImageMetadata;
+  after: ImageMetadata;
+  beforeAlt: string;
+  afterAlt: string;
+  /* Portrait source photos need a taller band or the vehicle gets
+     sliced. Landscape pairs look right at 3/2. */
+  aspect?: string;
+  priority?: boolean;
+  focus?: string;
+}
+
+const {
+  eyebrow = "Vehicle graphics · Ottawa",
+  headline,
+  headlineAlt = "",
+  blurb = "",
+  before,
+  after,
+  beforeAlt,
+  afterAlt,
+  aspect = "3 / 2",
+  priority = true,
+  focus = "50% 50%",
+} = Astro.props;
+
+const uid = `sqh-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<section class="sq-hero">
+  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+    <a href="/" aria-label="Three Axis Graphics — home" class="inline-flex items-center">
+      <Logo height={60} withWordmark />
+    </a>
+    <Button href="tel:+15199815525" size="sm" variant="secondary" arrow={false}>
+      Call the shop
+    </Button>
+  </div>
+
+  <div class="mt-14 grid gap-8 sm:mt-20 lg:grid-cols-[1.25fr_1fr] lg:items-end">
+    <div>
+      <p class="font-mono text-micro tracking-micro text-emerald uppercase">{eyebrow}</p>
+      <h1 class="mt-5 text-d1">
+        {headline}
+        {headlineAlt && <><br /><span class="text-ink-2">{headlineAlt}</span></>}
+      </h1>
+      <div class="mt-8">
+        <Button href="/work/" variant="accent" size="lg">See the work</Button>
+      </div>
+    </div>
+    {blurb && <p class="max-w-sm text-body text-ink-2 lg:pb-3">{blurb}</p>}
+  </div>
+
+  <input type="checkbox" id={`${uid}-toggle`} class="sq-check peer sr-only" />
+
+  <div class="sq-wrap mt-12 sm:mt-16">
+    <WipeSlider
+      before={before}
+      after={after}
+      beforeAlt={beforeAlt}
+      afterAlt={afterAlt}
+      aspect={aspect}
+      priority={priority}
+      focus={focus}
+      widths={[640, 900, 1200, 1600, 2200]}
+      start={52}
+      sizes="(min-width: 1152px) 1100px, 94vw"
+    />
+  </div>
+
+  <div class="sq-toggle-row mt-4 flex justify-center">
+    <label for={`${uid}-toggle`} class="sq-label">
+      <span class="sq-label-off">Show it applied</span>
+      <span class="sq-label-on">Show the bare panel</span>
+    </label>
+  </div>
+</section>
+
+<style>
+  /* Works with zero JavaScript: the checkbox drives the wipe directly. */
+  .sq-check:checked ~ .sq-wrap :global(.ws) { --x: 100%; }
+
+  .sq-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border: 1px solid var(--color-line-2);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-2);
+    cursor: pointer;
+  }
+  .sq-label:hover { border-color: var(--color-evergreen); color: var(--color-evergreen); }
+  .sq-check:focus-visible ~ .sq-wrap { outline: 2px solid var(--color-evergreen); outline-offset: 3px; }
+
+  .sq-label-on { display: none; }
+  .sq-check:checked ~ .sq-toggle-row .sq-label-on { display: inline; }
+  .sq-check:checked ~ .sq-toggle-row .sq-label-off { display: none; }
+</style>

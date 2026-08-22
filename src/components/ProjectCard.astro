@@ -1,0 +1,238 @@
+---
+import { Picture } from "astro:assets";
+
+/* Photo on top, text underneath. Nothing sits on the image and there
+   is no scrim — the photo is the product, so it is shown undimmed.
+   Heading is the client; the vehicle is secondary detail. */
+
+interface View {
+  label: string;
+  image?: ImageMetadata;
+  /* Describe the WORK, not the client. No plates, no house numbers,
+     no street names — in the alt text either. */
+  alt?: string;
+}
+
+interface Props {
+  title: string;
+  client?: string;
+  vehicleType?: string;
+  service?: string;
+  year?: string | number;
+  location?: string;
+  href?: string;
+  views?: View[];
+  defaultView?: number;
+  sizes?: string;
+  aspect?: string;
+}
+
+const {
+  title,
+  client = "",
+  vehicleType = "",
+  service = "",
+  year = "",
+  location = "",
+  href,
+  views = [{ label: "After" }],
+  defaultView = 0,
+  sizes = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
+  aspect = "4 / 3",
+} = Astro.props;
+
+const heading = client || title;
+const meta = [service, location, year].filter(Boolean).join(" · ");
+---
+
+<article class="pc group">
+  <!-- Photo: black floor, consistent crop, nothing over it. -->
+  <div class="pc-media" style={`--aspect:${aspect}`}>
+    {
+      views.map((v, i) => (
+        <div
+          class="pc-layer"
+          data-view={i}
+          style={`opacity:${i === defaultView ? 1 : 0}`}
+        >
+          {v.image ? (
+            <Picture
+              src={v.image}
+              alt={v.alt ?? ""}
+              widths={[400, 600, 800, 1200]}
+              sizes={sizes}
+              formats={["avif", "webp"]}
+              fallbackFormat="webp"
+              class="pc-img"
+            />
+          ) : (
+            <div class="pc-empty">
+              <span class="font-mono text-micro tracking-micro text-on-dark-3 uppercase">
+                {v.label} · photo slot
+              </span>
+            </div>
+          )}
+        </div>
+      ))
+    }
+  </div>
+
+  <!-- Text block: below the image, never over it. -->
+  <div class="pc-body">
+    <h3 class="pc-title">
+      {href ? <a href={href} class="pc-link">{heading}</a> : heading}
+    </h3>
+
+    {vehicleType && <p class="pc-vehicle">{vehicleType}</p>}
+    {meta && <p class="pc-meta">{meta}</p>}
+
+    {
+      views.length > 1 && (
+        <div class="pc-views">
+          {views.map((v, i) => (
+            <button
+              type="button"
+              data-go={i}
+              aria-pressed={i === defaultView ? "true" : "false"}
+              class:list={["pc-pill", i === defaultView && "is-on"]}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  /* Cards in a row share a height, so push the pills to the bottom —
+     otherwise they stagger wherever a service line is missing. */
+  .pc {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .pc-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .pc-media {
+    position: relative;
+    aspect-ratio: var(--aspect);
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background-color: var(--color-void);
+  }
+  .pc-layer {
+    position: absolute;
+    inset: 0;
+    transition: opacity 400ms var(--ease-out-soft);
+  }
+  .pc-media :global(.pc-img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Only the photo scales on hover, and only slightly. */
+    transition: transform 500ms var(--ease-out-soft);
+  }
+  .pc:hover .pc-media :global(.pc-img) {
+    transform: scale(1.03);
+  }
+  .pc-empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    background-color: rgb(0 0 0 / 0.6);
+  }
+
+  .pc-body {
+    /* Breathing room so the heading never crowds the line under it. */
+    padding-top: 1rem;
+  }
+  .pc-title {
+    font-size: var(--text-h5);
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--color-ink);
+    /* No absolute positioning anywhere here: each line takes the room
+       it needs and pushes the next one down. */
+    overflow-wrap: anywhere;
+  }
+  .pc-link { color: inherit; }
+  .pc-link:hover { color: var(--color-emerald); }
+
+  .pc-vehicle {
+    margin-top: 0.3rem;
+    font-size: var(--text-small);
+    line-height: 1.45;
+    color: var(--color-ink-2);
+  }
+  .pc-meta {
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+  }
+
+  .pc-views {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 0.25rem;
+    /* auto pushes the row to the card's bottom edge so pills line up
+       across a row even when one card lacks a service line. */
+    margin-top: auto;
+    padding-top: 0.9rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-2);
+  }
+  .pc-pill {
+    min-height: 2rem;
+    padding-inline: 0.85rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+    transition: background-color 200ms var(--ease-out-soft), color 200ms var(--ease-out-soft);
+  }
+  .pc-pill:hover { color: var(--color-lime); }
+  .pc-pill.is-on {
+    background-color: rgb(0 0 0 / 0.6);
+    color: var(--color-paper);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pc-media :global(.pc-img),
+    .pc:hover .pc-media :global(.pc-img) {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>(".pc-views").forEach((row) => {
+    const card = row.closest<HTMLElement>(".pc");
+    if (!card) return;
+    row.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-go]");
+      if (!btn) return;
+      const idx = btn.dataset.go;
+      card.querySelectorAll<HTMLElement>(".pc-layer").forEach((l) => {
+        l.style.opacity = l.dataset.view === idx ? "1" : "0";
+      });
+      row.querySelectorAll<HTMLElement>("[data-go]").forEach((b) => {
+        const on = b === btn;
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.classList.toggle("is-on", on);
+      });
+    });
+  });
+</script>

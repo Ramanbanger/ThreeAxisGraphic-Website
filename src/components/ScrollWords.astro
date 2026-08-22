@@ -1,0 +1,99 @@
+---
+/* Scroll-linked type stack, after the Framer reference: oversized
+   words drift diagonally through the frame as you scroll, over a
+   dark panel.
+
+   Built on CSS scroll-driven animations (animation-timeline: view)
+   so it costs zero JavaScript and stays off the main thread. Where
+   that isn't supported, or where reduced-motion is set, the words
+   simply sit still and legible. */
+
+interface Props {
+  words: string[];
+  eyebrow?: string;
+  class?: string;
+}
+
+const { words, eyebrow = "", class: className = "" } = Astro.props;
+---
+
+<section class={`sw u-panel relative px-5 py-24 sm:px-10 sm:py-32 ${className}`}>
+  {
+    eyebrow && (
+      <p class="relative z-10 font-mono text-micro tracking-micro text-lime uppercase">
+        {eyebrow}
+      </p>
+    )
+  }
+
+  <div class="sw-stack relative z-10 mt-10">
+    {
+      words.map((w, i) => (
+        <p class="sw-word" style={`--i:${i}`}>
+          <span class="sw-num">{String(i + 1).padStart(2, "0")}</span>
+          <span class="sw-text">{w}</span>
+        </p>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .sw-word {
+    display: flex;
+    align-items: baseline;
+    gap: clamp(0.75rem, 2vw, 1.5rem);
+    /* Each line starts further right — the diagonal of the ref. */
+    padding-left: calc(var(--i) * clamp(0.5rem, 3.5vw, 3rem));
+    margin: 0 0 clamp(0.25rem, 1.5vw, 0.75rem);
+  }
+
+  .sw-num {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    color: var(--color-on-dark-3);
+  }
+
+  .sw-text {
+    font-size: clamp(2rem, 9vw, 5.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+    color: var(--color-on-dark);
+  }
+
+  /* Every other line is outlined rather than filled, so the stack
+     reads as depth instead of a wall of text. */
+  .sw-word:nth-child(even) .sw-text {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--color-sage);
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .sw-word {
+        animation: sw-drift linear both;
+        animation-timeline: view();
+        animation-range: entry 5% exit 95%;
+      }
+
+      @keyframes sw-drift {
+        from {
+          transform: translate3d(-4%, 2.5rem, 0);
+          opacity: 0.15;
+        }
+        45%,
+        55% {
+          transform: translate3d(0, 0, 0);
+          opacity: 1;
+        }
+        to {
+          transform: translate3d(6%, -2.5rem, 0);
+          opacity: 0.15;
+        }
+      }
+    }
+  }
+</style>

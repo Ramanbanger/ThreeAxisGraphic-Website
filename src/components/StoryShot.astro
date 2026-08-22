@@ -1,0 +1,146 @@
+---
+import { Picture } from "astro:assets";
+
+/* One photo, with an optional micro caption underneath.
+
+   Photographs are the only light on this page, so they get no frame,
+   no rounded corner and no panel — just a black floor behind them for
+   the sliver a cover crop leaves. `fill` drops the aspect ratio and
+   lets the photo take the whole of whatever stage it is dropped
+   into, which is how Cinema uses it. */
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /* Shown under the panel in mono. Two parts so a caption can name the
+     vehicle and the job without punctuation gymnastics. */
+  caption?: string;
+  sub?: string;
+  href?: string;
+  aspect?: string;
+  focus?: string;
+  /* "cover" crops to the aspect; "contain" letterboxes onto the panel
+     floor, which is what a tall detail frame wants. */
+  fit?: "cover" | "contain";
+  /* Fill the parent stage instead of holding an aspect ratio. */
+  fill?: boolean;
+  priority?: boolean;
+  sizes?: string;
+  widths?: number[];
+  class?: string;
+}
+
+const {
+  src,
+  alt,
+  caption = "",
+  sub = "",
+  href,
+  aspect = "16 / 9",
+  focus = "50% 50%",
+  fit = "cover",
+  fill = false,
+  priority = false,
+  sizes = "(min-width: 1024px) 50vw, 92vw",
+  widths = [480, 720, 1000, 1400],
+  class: className = "",
+} = Astro.props;
+
+const Media = href ? "a" : "div";
+---
+
+<figure
+  class:list={["st", fill && "st--fill", className]}
+  style={`--aspect:${aspect}; --focus:${focus}; --fit:${fit}`}
+>
+  <Media class="st-stage" {...(href ? { href } : {})}>
+    <Picture
+      src={src}
+      alt={alt}
+      widths={widths}
+      sizes={sizes}
+      formats={["avif", "webp"]}
+      fallbackFormat="webp"
+      loading={priority ? "eager" : "lazy"}
+      {...(priority ? { fetchpriority: "high" } : {})}
+      class="st-img"
+    />
+  </Media>
+
+  {
+    (caption || sub) && (
+      <figcaption class="st-cap">
+        {caption && <span class="st-title">{caption}</span>}
+        {sub && <span class="st-sub">{sub}</span>}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .st-stage {
+    display: block;
+    position: relative;
+    aspect-ratio: var(--aspect);
+    background-color: var(--color-void);
+    overflow: hidden;
+  }
+
+  .st--fill,
+  .st--fill .st-stage {
+    height: 100%;
+  }
+  .st--fill .st-stage {
+    aspect-ratio: auto;
+  }
+
+  .st-stage :global(.st-img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: var(--fit, cover);
+    object-position: var(--focus, 50% 50%);
+  }
+
+  a.st-stage :global(.st-img) {
+    transition: transform 600ms var(--ease-out-soft);
+  }
+  a.st-stage:hover :global(.st-img) {
+    transform: scale(1.02);
+  }
+  a.st-stage:focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 3px;
+  }
+
+  .st-cap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.85rem;
+  }
+  .st-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-h5);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-ink-2);
+  }
+  .st-sub {
+    font-family: var(--font-display);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-4);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a.st-stage:hover :global(.st-img) {
+      transform: none;
+    }
+  }
+</style>

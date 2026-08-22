@@ -1,0 +1,395 @@
+---
+import { Picture } from "astro:assets";
+
+/* Gallery lightbox, after the reference: thumbnail rail, one large
+   uncropped photo, circular prev/next, and a bottom bar carrying the
+   spec chips. His chips are EXIF; ours are the job spec, and any
+   field the shop hasn't confirmed is simply absent.
+
+   Slides are rendered up front and lazy-loaded, so each keeps its
+   real <picture> with AVIF/WebP sources instead of a JS-built URL. */
+
+export interface Shot {
+  image: ImageMetadata;
+  alt: string;
+  title: string;
+  href: string;
+  client?: string;
+  vehicleType?: string;
+  location?: string;
+  service?: string;
+  vinyl?: string;
+  coverage?: string;
+  year?: string;
+}
+
+interface Props {
+  shots: Shot[];
+}
+
+const { shots } = Astro.props;
+---
+
+<div class="lb" data-lightbox hidden>
+  <div class="lb-backdrop" data-lb-close></div>
+
+  <div class="lb-panel" role="dialog" aria-modal="true" aria-label="Project photo">
+    <!-- Thumbnail rail -->
+    <div class="lb-rail" role="tablist" aria-label="Photos">
+      {
+        shots.map((s, i) => (
+          <button class="lb-thumb" data-lb-go={i} role="tab" aria-label={s.title}>
+            <Picture
+              src={s.image}
+              alt=""
+              widths={[96]}
+              formats={["avif", "webp"]}
+              fallbackFormat="webp"
+              loading="lazy"
+              class="h-full w-full object-cover"
+            />
+          </button>
+        ))
+      }
+    </div>
+
+    <!-- Stage -->
+    <div class="lb-stage">
+      {
+        shots.map((s, i) => (
+          <figure class="lb-slide" data-lb-slide={i}>
+            <Picture
+              src={s.image}
+              alt={s.alt}
+              widths={[640, 1024, 1600]}
+              sizes="(min-width: 1024px) 70vw, 92vw"
+              formats={["avif", "webp"]}
+              fallbackFormat="webp"
+              loading="lazy"
+              class="lb-img"
+            />
+          </figure>
+        ))
+      }
+
+      <button class="lb-nav lb-prev" type="button" aria-label="Previous photo">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M10 16V4M5 9l5-5 5 5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button class="lb-nav lb-next" type="button" aria-label="Next photo">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M10 4v12M5 11l5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <button class="lb-close" type="button" data-lb-close aria-label="Close">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Caption bar -->
+    <div class="lb-bar">
+      <div class="lb-meta">
+        <p class="lb-title" data-lb-title></p>
+        <p class="lb-sub" data-lb-sub></p>
+      </div>
+      <div class="lb-chips" data-lb-chips></div>
+      <a class="lb-link" data-lb-link href="#">
+        View project
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M3 10h13M11 5l5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script is:inline define:vars={{ shotData: shots.map((s) => ({
+  title: s.title,
+  href: s.href,
+  sub: [s.client, s.vehicleType, s.location].filter(Boolean).join(" · "),
+  chips: [
+    s.service && ["Service", s.service],
+    s.vinyl && ["Vinyl", s.vinyl],
+    s.coverage && ["Coverage", s.coverage],
+    s.year && ["Installed", s.year],
+  ].filter(Boolean),
+})) }}>
+  (() => {
+    const root = document.querySelector("[data-lightbox]");
+    if (!root) return;
+    const slides = [...root.querySelectorAll("[data-lb-slide]")];
+    const thumbs = [...root.querySelectorAll("[data-lb-go]")];
+    const rail = root.querySelector(".lb-rail");
+    const elTitle = root.querySelector("[data-lb-title]");
+    const elSub = root.querySelector("[data-lb-sub]");
+    const elChips = root.querySelector("[data-lb-chips]");
+    const elLink = root.querySelector("[data-lb-link]");
+    let index = 0;
+    let lastFocus = null;
+
+    function paint() {
+      const d = shotData[index];
+      slides.forEach((s, i) => s.toggleAttribute("data-on", i === index));
+      thumbs.forEach((t, i) => {
+        t.toggleAttribute("data-on", i === index);
+        t.setAttribute("aria-selected", i === index ? "true" : "false");
+      });
+      elTitle.textContent = d.title;
+      elSub.textContent = d.sub;
+      elLink.setAttribute("href", d.href);
+      elChips.innerHTML = "";
+      d.chips.forEach(([k, v]) => {
+        const chip = document.createElement("span");
+        chip.className = "lb-chip";
+        chip.innerHTML =
+          '<span class="lb-chip-k"></span><span class="lb-chip-v"></span>';
+        chip.querySelector(".lb-chip-k").textContent = k;
+        chip.querySelector(".lb-chip-v").textContent = v;
+        elChips.appendChild(chip);
+      });
+      const on = thumbs[index];
+      if (on && rail) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    function open(i) {
+      index = i;
+      lastFocus = document.activeElement;
+      root.hidden = false;
+      document.body.style.overflow = "hidden";
+      paint();
+      root.querySelector(".lb-close").focus();
+    }
+
+    function close() {
+      root.hidden = true;
+      document.body.style.overflow = "";
+      if (lastFocus) lastFocus.focus();
+    }
+
+    const go = (n) => {
+      index = (n + slides.length) % slides.length;
+      paint();
+    };
+
+    document.querySelectorAll("[data-lb-open]").forEach((btn) => {
+      btn.addEventListener("click", () =>
+        open(Number(btn.getAttribute("data-lb-open"))),
+      );
+    });
+    thumbs.forEach((t, i) => t.addEventListener("click", () => go(i)));
+    root.querySelector(".lb-prev").addEventListener("click", () => go(index - 1));
+    root.querySelector(".lb-next").addEventListener("click", () => go(index + 1));
+    root
+      .querySelectorAll("[data-lb-close]")
+      .forEach((b) => b.addEventListener("click", close));
+
+    document.addEventListener("keydown", (e) => {
+      if (root.hidden) return;
+      if (e.key === "Escape") close();
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(index - 1); }
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(index + 1); }
+    });
+
+    // Swipe on the stage — same gesture as everywhere else on the site.
+    const stage = root.querySelector(".lb-stage");
+    let startX = 0;
+    stage.addEventListener("pointerdown", (e) => (startX = e.clientX));
+    stage.addEventListener("pointerup", (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 45) go(index + (dx < 0 ? 1 : -1));
+    });
+  })();
+</script>
+
+<style>
+  .lb {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    padding: clamp(0.5rem, 2vw, 2rem);
+  }
+  .lb[hidden] { display: none; }
+
+  .lb-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(31 51 38 / 0.55);
+    backdrop-filter: blur(8px);
+  }
+
+  .lb-panel {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr auto;
+    gap: clamp(0.5rem, 1.5vw, 1rem);
+    width: min(100%, 74rem);
+    max-height: 92vh;
+    padding: clamp(0.75rem, 1.5vw, 1.25rem);
+    border-radius: var(--radius-panel);
+    background: var(--color-paper);
+    box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.8);
+  }
+
+  /* --- Thumbnail rail --- */
+  .lb-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    overflow-y: auto;
+    padding-right: 0.15rem;
+    scrollbar-width: thin;
+  }
+  .lb-thumb {
+    position: relative;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    overflow: hidden;
+    border-radius: 10px;
+    opacity: 0.45;
+    transition: opacity 200ms var(--ease-out-soft);
+  }
+  .lb-thumb:hover { opacity: 0.8; }
+  .lb-thumb[data-on] { opacity: 1; }
+  /* The little caret marking the active frame in the reference */
+  .lb-thumb[data-on]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--color-lime);
+    border-radius: 10px;
+  }
+
+  /* --- Stage --- */
+  .lb-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    border-radius: var(--radius-card);
+    background: var(--color-void);
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .lb-slide {
+    grid-area: 1 / 1;
+    margin: 0;
+    display: none;
+    max-height: 100%;
+  }
+  .lb-slide[data-on] { display: block; }
+  .lb-slide :global(.lb-img) {
+    display: block;
+    max-height: 72vh;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  .lb-nav,
+  .lb-close {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-pill);
+    background: rgb(246 242 234 / 0.14);
+    color: var(--color-on-dark);
+    backdrop-filter: blur(6px);
+    transition: background-color 180ms var(--ease-out-soft);
+  }
+  .lb-nav:hover,
+  .lb-close:hover { background: rgb(246 242 234 / 0.28); }
+  .lb-nav svg, .lb-close svg { width: 1.15rem; height: 1.15rem; }
+  .lb-prev { right: 0.75rem; top: calc(50% - 3rem); }
+  .lb-next { right: 0.75rem; top: calc(50% + 0.5rem); }
+  .lb-close { top: 0.75rem; right: 0.75rem; }
+
+  /* --- Caption bar --- */
+  .lb-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    padding: 0.25rem 0.25rem 0;
+  }
+  .lb-title {
+    font-size: var(--text-h5);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .lb-sub {
+    margin-top: 0.15rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+  }
+  .lb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-left: auto;
+  }
+  /* :global — these chips are created by the script at runtime, so
+     they never carry Astro's scoping attribute. */
+  .lb-chips :global(.lb-chip) {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+  }
+  .lb-chips :global(.lb-chip-k) { color: var(--color-ink-4); }
+  .lb-chips :global(.lb-chip-v) { color: var(--color-ink); }
+
+  .lb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-3);
+    color: var(--color-paper);
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: var(--tracking-micro);
+    text-transform: uppercase;
+  }
+  .lb-link:hover { background: var(--color-lime); color: var(--color-on-accent); }
+  .lb-link svg { width: 0.9rem; height: 0.9rem; }
+
+  /* Phone: rail goes horizontal under the photo, nav sits left/right. */
+  @media (max-width: 640px) {
+    .lb-panel {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto auto;
+    }
+    .lb-rail {
+      grid-row: 2;
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .lb-prev { left: 0.75rem; right: auto; top: calc(50% - 1.25rem); }
+    .lb-next { right: 0.75rem; top: calc(50% - 1.25rem); }
+    .lb-chips { margin-left: 0; }
+    .lb-slide :global(.lb-img) { max-height: 52vh; }
+  }
+</style>
