@@ -1,0 +1,128 @@
+# Pages CMS — the admin form behind pagescms.org.
+#
+# This is the shop's own way in: sign in at pagescms.org with GitHub,
+# fill in a form, upload photos, hit save. Pages CMS commits the same
+# markdown files a developer would have written by hand, and Netlify
+# rebuilds off that commit. There is no database and no second copy of
+# the content — src/content/projects stays the single source of truth.
+#
+# IMPORTANT: the fields below mirror the Zod schema in
+# src/content.config.ts. If a field is added or renamed there, change
+# it here too — the build is what enforces the schema, so a mismatch
+# shows up as a failed deploy rather than a warning in the CMS.
+
+media:
+  # Where the files land in the repo.
+  input: src/assets/projects
+  # What gets written into the markdown. Relative, not a site URL, and
+  # deliberately so: the schema loads these through Astro's `image()`
+  # helper, which resolves paths relative to the markdown file. From
+  # src/content/projects/x.md, `../../assets/` is `src/assets/`.
+  # Point this at a public URL instead and every upload builds broken.
+  output: ../../assets/projects
+  extensions: [jpg, jpeg, png, webp, avif]
+
+content:
+  - name: projects
+    label: Jobs
+    type: collection
+    path: src/content/projects
+    filename: '{primary}.md'
+    view:
+      fields: [title, client, service, installYear]
+    fields:
+      - name: title
+        label: Job title
+        type: string
+        required: true
+        description: 'Shown as the heading. e.g. "JH Contracting — door and bed lettering"'
+
+      - name: client
+        label: Business name
+        type: string
+        description: The name that goes on the vehicle. Never a person's home.
+
+      - name: vehicleType
+        label: Vehicle
+        type: string
+        description: 'e.g. "Cube van", "Pickup truck, crew cab"'
+
+      - name: service
+        label: Service
+        type: select
+        options:
+          - value: decals
+            label: Cut vinyl decals
+          - value: window-graphics
+            label: Rear window graphics
+          - value: partial-wrap
+            label: Partial wrap
+          - value: full-wrap
+            label: Full printed wrap
+
+      - name: vinyl
+        label: Vinyl used
+        type: string
+        description: 'e.g. "3M IJ180Cv3 with 8518 gloss laminate"'
+
+      - name: coveragePercent
+        label: Coverage (%)
+        type: number
+        description: Roughly how much of the body is covered, 0 to 100.
+
+      - name: installYear
+        label: Year installed
+        type: number
+
+      - name: location
+        label: Area
+        type: string
+        description: 'City or area only. Never a street address.'
+
+      # The privacy rule from CLAUDE.md lives here as a description
+      # rather than as validation, because no schema can see a licence
+      # plate in the corner of a photograph. Crop before uploading.
+      - name: images
+        label: Photos
+        type: object
+        list: true
+        fields:
+          - name: src
+            label: Photo
+            type: image
+            required: true
+          - name: alt
+            label: Description of the photo
+            type: string
+            required: true
+            description: >-
+              Describe the WORK, for someone who cannot see the photo.
+              Never name a street or read out a plate.
+          - name: view
+            label: Before or after
+            type: select
+            default: detail
+            options:
+              - value: before
+                label: Before
+              - value: after
+                label: After
+              - value: detail
+                label: Detail / finished
+          - name: caption
+            label: Caption
+            type: string
+
+      - name: summary
+        label: Short summary
+        type: text
+        description: One or two lines. Optional.
+
+      - name: body
+        label: Notes
+        type: rich-text
+        description: Longer write-up. Optional — most jobs need nothing here.
+
+settings:
+  content:
+    merge: true
