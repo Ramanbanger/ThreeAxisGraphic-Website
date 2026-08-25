@@ -66,8 +66,8 @@ const examplesFor = (id: string) =>
           <section id={s.id} class="svc mt-20 scroll-mt-8 sm:mt-28">
             <h2 class="text-h2">{s.name}</h2>
 
-            {examples.length > 0 && (
-              <div class="mt-6 grid gap-4 sm:grid-cols-3">
+            <div class="svc-rail-wrap mt-6" data-rail>
+              <div class="svc-rail">
                 {examples.map(({ p, views, defaultView }) => (
                   <ProjectCard
                     title={p.data.title}
@@ -81,7 +81,19 @@ const examplesFor = (id: string) =>
                   />
                 ))}
               </div>
-            )}
+
+              {examples.length > 1 && (
+                <p class="svc-cue" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span class="svc-cue-rule" />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </p>
+              )}
+            </div>
           </section>
         );
       })
@@ -92,13 +104,112 @@ const examplesFor = (id: string) =>
 </Layout>
 
 <style>
-  /* The only rule left. Everything else this block held — the
-     disclosure, the comparison table — went with the content it
-     styled. */
+  /* --- One rail per category --------------------------------------
+     Each category's work runs sideways rather than down. Stacked, four
+     categories of three or four vehicles each is a very long page to
+     scroll past to reach the one you came for; side by side, a
+     category is one screen and you choose whether to explore it.
+
+     A real scroller, not a hijacked one: the wall on the landing page
+     ties the track to the page scroll because it is the section you
+     are inside, but here there are four of them and taking over the
+     scroll axis four times would make the page unusable. This is the
+     native one, with snap points. */
+  .svc-rail-wrap {
+    position: relative;
+  }
+
+  .svc-rail {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    /* The bleed lets a card sit against the edge of the screen rather
+       than inside the page gutter, so the row reads as continuing off
+       the side rather than stopping at a margin. */
+    padding-inline: var(--shell-gutter);
+    margin-inline: calc(var(--shell-gutter) * -1);
+    /* Snapping measures from the edge of the scrollport, not from the
+       edge of the padding — so without this the rail settled one
+       gutter in on load, clipping the left of the first card and
+       showing a sliver of nothing before it. */
+    scroll-padding-inline: var(--shell-gutter);
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .svc-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* `:global` because the child is a component with its own scope. */
+  .svc-rail > :global(*) {
+    flex: 0 0 auto;
+    width: clamp(15rem, 27vw, 22rem);
+    scroll-snap-align: start;
+  }
+
+  .svc-cue {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    color: var(--color-ink-3);
+    pointer-events: none;
+    transition: opacity 500ms var(--ease-out-soft);
+  }
+  .svc-cue svg {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .svc-cue-rule {
+    display: block;
+    width: clamp(2rem, 6vw, 4rem);
+    height: 1px;
+    background: currentColor;
+    opacity: 0.45;
+  }
+  [data-rail][data-moved="true"] .svc-cue {
+    opacity: 0;
+  }
+
   @media (pointer: coarse) {
-    .svc :global(.grid) {
-      grid-template-columns: 1fr !important;
-      gap: 2.5rem;
+    /* One card and a glimpse of the next — the glimpse is what says
+       there is more without needing the arrows to say it. */
+    .svc-rail > :global(*) {
+      width: 72vw;
+    }
+    .svc-rail {
+      gap: 1.75rem;
+    }
+    .svc-cue svg {
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .svc-rail {
+      scroll-behavior: auto;
     }
   }
 </style>
+
+<script>
+  /* Retire the arrows on a rail once that rail has been moved. Per
+     rail, not per page: having swiped one category tells you nothing
+     about whether you have noticed the next one scrolls. */
+  document.querySelectorAll<HTMLElement>("[data-rail]").forEach((wrap) => {
+    const rail = wrap.querySelector<HTMLElement>(".svc-rail");
+    if (!rail) return;
+    rail.addEventListener(
+      "scroll",
+      () => {
+        if (rail.scrollLeft > 8) wrap.dataset.moved = "true";
+      },
+      { passive: true },
+    );
+  });
+</script>
