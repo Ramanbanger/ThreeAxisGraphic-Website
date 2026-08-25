@@ -348,7 +348,17 @@ const links = [
          problem: the file decodes at five times the pixels the screen
          can show. It is an angular size problem, and the only fix is
          to make it bigger. */
-      transform: translateY(0.25rem) scale(4.5);
+      /* Real height, not a scale. See the note in Logo.astro: the
+         transform below is what was blurring it, because a composited
+         layer is rasterised once at the size it was laid out and then
+         stretched. Growing the box instead means the mark is drawn at
+         the size it is shown at.
+
+         The header is fixed and its spacer is already sitting out at
+         this width, so a taller box costs no layout anywhere else. */
+      --logo-h: 9.5rem;
+      transform: none;
+      transition: none;
       text-shadow:
         0 1px 3px rgb(0 0 0 / 0.9),
         0 0 22px rgb(0 0 0 / 0.65);

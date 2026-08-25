@@ -55,7 +55,14 @@ const renderW = Math.round(renderH * ratio);
       fallbackFormat="webp"
       loading="eager"
       class={`block w-auto ${className}`}
-      style={`height:${height}px`}
+      /* The height is a variable with the prop as its fallback, so a
+         caller can set the real rendered size from an ancestor rather
+         than scaling the mark up with a transform. That distinction
+         is not cosmetic: a transformed element is rasterised at its
+         laid-out size and then stretched by the GPU, so `scale(4.5)`
+         on a 34px mark paints 34px of detail across 153px of screen —
+         blurred, however many pixels the source file has. */
+      style={`height:var(--logo-h, ${height}px)`}
     />
   ) : (
     <span class={`logo-fallback ${className}`} style={`--h:${height}px`}>
