@@ -5,7 +5,12 @@ import GalleryGrid from "../../components/GalleryGrid.astro";
 import Lightbox from "../../components/Lightbox.astro";
 import type { Shot } from "../../components/Lightbox.astro";
 import Button from "../../components/Button.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import StickyCall from "../../components/StickyCall.astro";
+import { site } from "../../lib/site";
 import { SERVICE_LABELS } from "../../content.config";
+
+const TEL = site.tel;
 
 const projects = (await getCollection("projects")).sort(
   (a, b) => (b.data.installYear ?? 0) - (a.data.installYear ?? 0),
@@ -47,6 +52,8 @@ const pending = projects.length - new Set(
   title="Our work · Vehicle graphics in Ottawa"
   description="Vehicle wraps, decals, window graphics and fleet lettering installed in Ottawa and the surrounding area."
 >
+  <SiteHeader tel={TEL} current="/work/" />
+
   <main class="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
     <header class="max-w-2xl">
       <p class="font-mono text-micro tracking-micro text-emerald uppercase">
@@ -89,4 +96,5 @@ const pending = projects.length - new Set(
   </main>
 
   {shots.length > 0 && <Lightbox shots={shots} />}
+  <StickyCall tel={TEL} />
 </Layout>

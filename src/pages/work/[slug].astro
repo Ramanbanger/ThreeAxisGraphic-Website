@@ -4,6 +4,9 @@ import { getImage } from "astro:assets";
 import { Picture } from "astro:assets";
 import Layout from "../../layouts/Layout.astro";
 import Button from "../../components/Button.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import StickyCall from "../../components/StickyCall.astro";
+import { site } from "../../lib/site";
 import ProjectCard from "../../components/ProjectCard.astro";
 import { SERVICE_LABELS } from "../../content.config";
 
@@ -71,6 +74,8 @@ const others = (await getCollection("projects"))
   ogImage={ogCard?.src}
   ogType="article"
 >
+  <SiteHeader tel={site.tel} current="/work/" />
+
   <main class="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
     <a
       href="/work/"
@@ -202,6 +207,7 @@ const others = (await getCollection("projects"))
       )
     }
   </main>
+  <StickyCall tel={site.tel} />
 </Layout>
 
 <style>

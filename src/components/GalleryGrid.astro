@@ -14,7 +14,7 @@ interface Props {
 const { shots } = Astro.props;
 ---
 
-<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+<ul class="gal-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
   {
     shots.map((s, i) => (
       <li>
@@ -27,7 +27,7 @@ const { shots } = Astro.props;
             src={s.image}
             alt=""
             widths={[300, 600, 900]}
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            sizes="(pointer: coarse) 92vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             formats={["avif", "webp"]}
             fallbackFormat="webp"
             loading={i < 4 ? "eager" : "lazy"}
@@ -54,6 +54,40 @@ const { shots } = Astro.props;
 </ul>
 
 <style>
+  /* --- On a touch device, one photograph at a time ---------------
+     The grid is four columns because that is right for a desktop
+     window. The page is drawn at 1280 and scaled to about a third on
+     a phone, so four columns arrive about 75 real pixels wide — a
+     contact sheet of thumbnails, on the page whose whole job is
+     showing the work.
+
+     A width query cannot see this: the viewport genuinely is 1280.
+     One column, and the photographs are the size of the screen. */
+  @media (pointer: coarse) {
+    /* `ul.` carries the weight. The column count comes from Tailwind
+       utilities, which are single classes in a later stylesheet, so a
+       bare `.gal-grid` ties on specificity and loses on order — the
+       rule reads correctly and does nothing. */
+    ul.gal-grid {
+      grid-template-columns: 1fr;
+      gap: 1.75rem;
+    }
+    /* Square is a grid crop — it exists so a wall of mixed shots
+       reads as one set. At full width that reasoning is gone and the
+       squareness is just a crop through the middle of a vehicle. */
+    .gal-grid :global(img) {
+      aspect-ratio: 4 / 3;
+    }
+    .gal-grid :global(.gal) {
+      border-radius: 16px;
+    }
+    /* The caption is set in the micro voice, which at a third size is
+       unreadable — and it is the only thing naming the client. */
+    .gal-grid :global(span) {
+      font-size: 1.6rem;
+    }
+  }
+
   /* Labels stay readable on a bright sky without hiding the photo. */
   .gal-veil {
     background: linear-gradient(

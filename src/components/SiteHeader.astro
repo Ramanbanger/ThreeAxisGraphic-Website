@@ -47,7 +47,7 @@ const links = [
   </nav>
 
   <a href="/" aria-label="Three Axis Graphics — home" class="sh-brand">
-    <Logo height={34} withWordmark maxScale={overlay ? 2.5 : 1} />
+    <Logo height={34} withWordmark maxScale={4.5} />
   </a>
 
   <div class="sh-action">
@@ -343,8 +343,19 @@ const links = [
        than losing to it. Written the short way, the 1200px rule won
        on specificity whenever the header was not stuck and the mark
        stayed at 2.5 — visible as the change simply not happening. */
-    .sh--overlay:not([data-stuck="true"]) .sh-brand,
-    .sh--overlay[data-stuck="true"] .sh-brand {
+    /* Every page, not just the landing one. The overlay scoping is a
+       desktop idea — there the mark grows because it is sitting on a
+       photograph and has room. On a phone the reason is legibility,
+       and a deep page needs it as much as the front door. Consistent
+       chrome also means the header is the one fixed point as someone
+       moves between pages. */
+    /* `:not(...)` on the first, again, to carry the same weight as
+       the desktop rule above. Without it that rule wins and re-applies
+       `scale(2.5)` on top of the real height — 152px of mark stretched
+       to 380, which is both the wrong size and blurred, the exact bug
+       this was meant to fix. */
+    .sh:not([data-stuck="true"]) .sh-brand,
+    .sh[data-stuck="true"] .sh-brand {
       /* 4.5, not the 2.5 a desktop gets, and the reason is arithmetic
          rather than taste. The page is drawn at 1280 and scaled to
          about a third, so at 2.5 the whole lockup landed 50 physical
@@ -369,8 +380,8 @@ const links = [
         0 1px 3px rgb(0 0 0 / 0.9),
         0 0 22px rgb(0 0 0 / 0.65);
     }
-    .sh--overlay .sh-brand :global(img),
-    .sh--overlay[data-stuck="true"] .sh-brand :global(img) {
+    .sh:not([data-stuck="true"]) .sh-brand :global(img),
+    .sh[data-stuck="true"] .sh-brand :global(img) {
       filter:
         drop-shadow(0 1px 2px rgb(0 0 0 / 0.9))
         drop-shadow(0 0 7px rgb(0 0 0 / 0.7))

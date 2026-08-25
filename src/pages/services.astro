@@ -105,7 +105,7 @@ const examplesFor = (id: string) =>
 
     <!-- At-a-glance comparison -->
     <section class="mt-16 overflow-x-auto">
-      <table class="w-full min-w-[40rem] border-collapse text-left">
+      <table class="svc-table w-full min-w-[40rem] border-collapse text-left">
         <thead>
           <tr class="border-b border-line">
             <th class="u-label py-3 pr-4 font-normal">Service</th>
@@ -152,7 +152,7 @@ const examplesFor = (id: string) =>
       services.map((s) => {
         const examples = examplesFor(s.id);
         return (
-          <section id={s.id} class="mt-24 scroll-mt-8 sm:mt-32">
+          <section id={s.id} class="svc mt-24 scroll-mt-8 sm:mt-32">
             <div class="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
               <div class="lg:sticky lg:top-8 lg:self-start">
                 <p class="font-mono text-micro tracking-micro text-ink-3 uppercase">
@@ -169,18 +169,31 @@ const examplesFor = (id: string) =>
               </div>
 
               <div>
-                <p class="max-w-2xl text-body text-ink-2">{s.what}</p>
-
-                <dl class="mt-8 border-t border-line">
+                {/* One line of prose per service by default — the one
+                    that answers "is this the one I want". Four
+                    services times four paragraphs is a page nobody
+                    reads, and a buyer choosing between wraps is
+                    scanning, not studying. The rest is still here,
+                    one tap away, for whoever is studying. */}
+                <dl class="border-t border-line">
                   <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
                     <dt class="u-label text-emerald">Best for</dt>
                     <dd class="text-body text-ink-2">{s.bestFor}</dd>
                   </div>
-                  <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
-                    <dt class="u-label">Not for</dt>
-                    <dd class="text-body text-ink-2">{s.notFor}</dd>
-                  </div>
                 </dl>
+
+                <details class="svc-more mt-6">
+                  <summary class="u-label">How it works, and when not to</summary>
+                  <div class="svc-more-body">
+                    <p class="max-w-2xl text-body text-ink-2">{s.what}</p>
+                    <dl class="mt-6 border-t border-line">
+                      <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
+                        <dt class="u-label">Not for</dt>
+                        <dd class="text-body text-ink-2">{s.notFor}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </details>
 
                 {examples.length > 0 && (
                   <div class="mt-10">
@@ -244,3 +257,61 @@ const examplesFor = (id: string) =>
 
   <StickyCall tel={TEL} />
 </Layout>
+
+<style>
+  /* A disclosure, not a deletion. The words are still in the page —
+     for the buyer who does want them, and for search, which reads
+     what is in the markup rather than what is on screen. */
+  .svc-more > summary {
+    cursor: pointer;
+    color: var(--color-ink-3);
+    padding-block: 0.6rem;
+    transition: color 200ms var(--ease-out-soft);
+  }
+  .svc-more > summary:hover {
+    color: var(--color-ink);
+  }
+  .svc-more[open] > summary {
+    color: var(--color-ink);
+  }
+  .svc-more-body {
+    padding-top: 0.5rem;
+  }
+
+  @media (pointer: coarse) {
+    /* --- The comparison table ------------------------------------
+       Four columns of prose in a third of the width is four narrow
+       gutters of broken words. Two of them are not carrying their
+       keep here anyway: "in one line" and "coverage" both repeat
+       verbatim under each service further down the page.
+
+       What is left is the only thing the table alone can say — these
+       four things, ranked by what they cost relative to each other —
+       and it fits across a phone. */
+    .svc-table {
+      min-width: 0;
+    }
+    .svc-table :global(th:nth-child(2)),
+    .svc-table :global(td:nth-child(2)),
+    .svc-table :global(th:nth-child(3)),
+    .svc-table :global(td:nth-child(3)) {
+      display: none;
+    }
+
+    /* A summary is a tap target. */
+    .svc-more > summary {
+      padding-block: 1.1rem;
+    }
+
+    .svc :global(.grid) {
+      grid-template-columns: 1fr !important;
+      gap: 2.5rem;
+    }
+    .svc :global(.lg\:sticky) {
+      position: static;
+    }
+    .svc :global(dl > div) {
+      gap: 0.75rem;
+    }
+  }
+</style>
