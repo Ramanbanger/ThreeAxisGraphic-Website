@@ -97,9 +97,7 @@ const examplesFor = (id: string) =>
         Four ways to put graphics on a vehicle.
       </h1>
       <p class="mt-6 max-w-2xl text-lead text-ink-2">
-        They are not different qualities of the same thing — they are different
-        amounts of coverage, at different costs, for different jobs. Here is
-        what separates them, in plain terms.
+        Four amounts of coverage, at four costs.
       </p>
     </section>
 
@@ -175,18 +173,15 @@ const examplesFor = (id: string) =>
                     reads, and a buyer choosing between wraps is
                     scanning, not studying. The rest is still here,
                     one tap away, for whoever is studying. */}
-                <dl class="border-t border-line">
-                  <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
-                    <dt class="u-label text-emerald">Best for</dt>
-                    <dd class="text-body text-ink-2">{s.bestFor}</dd>
-                  </div>
-                </dl>
-
-                <details class="svc-more mt-6">
-                  <summary class="u-label">How it works, and when not to</summary>
+                <details class="svc-more">
+                  <summary class="u-label">The detail</summary>
                   <div class="svc-more-body">
                     <p class="max-w-2xl text-body text-ink-2">{s.what}</p>
                     <dl class="mt-6 border-t border-line">
+                      <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
+                        <dt class="u-label text-emerald">Best for</dt>
+                        <dd class="text-body text-ink-2">{s.bestFor}</dd>
+                      </div>
                       <div class="grid gap-2 border-b border-line py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
                         <dt class="u-label">Not for</dt>
                         <dd class="text-body text-ink-2">{s.notFor}</dd>
