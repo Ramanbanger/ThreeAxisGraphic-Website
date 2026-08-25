@@ -310,6 +310,12 @@ const links = [
       font-size: 1.75rem;
       letter-spacing: 0.12em;
       padding-block: 0.85rem;
+      /* Full ink, like the call link. The quiet grey is a desktop
+         voice: it reads as secondary against a large, close screen,
+         and it survives because a desktop shows these at full size.
+         Shrunk to a third and laid over a lit photograph it stops
+         reading as understated and starts reading as unavailable. */
+      color: var(--color-ink);
     }
 
     /* A step below the navigation, so the row reads brand first,

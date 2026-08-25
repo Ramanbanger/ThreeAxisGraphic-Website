@@ -360,6 +360,21 @@ const { items, class: className = "" } = Astro.props;
     let distance = 0;
 
     const measure = () => {
+      /* Measuring means collapsing the section for an instant, which
+         changes the height of the document. Anything below it then
+         moves, and if the reader is already past this point that
+         movement is a jump under their thumb. So: remember where this
+         section starts and how tall it was, and put the scroll back
+         afterwards if the number changed. */
+      const wasHeight = section.offsetHeight;
+      const docTop = section.getBoundingClientRect().top + scrollY;
+
+      const restore = () => {
+        const delta = section.offsetHeight - wasHeight;
+        if (delta && scrollY > docTop) scrollTo(0, scrollY + delta);
+        refresh();
+      };
+
       /* Turn pinning off to measure the track at its natural width,
          then back on — otherwise the sticky height feeds back into
          the number we are trying to read. */
@@ -381,6 +396,7 @@ const { items, class: className = "" } = Astro.props;
            it is already what no-JS and reduced motion get. */
         distance = 0;
         track.style.transform = "";
+        restore();
         return;
       }
 
@@ -389,6 +405,7 @@ const { items, class: className = "" } = Astro.props;
       /* One screen to hold it, plus the scroll distance the track is
          geared to. */
       section.style.height = `${innerHeight + travel * SPEED}px`;
+      restore();
     };
 
     const update = () => {
@@ -408,21 +425,18 @@ const { items, class: className = "" } = Astro.props;
       { passive: true },
     );
 
-    /* The panels are lazy images: the track's width is wrong until
-       they have their intrinsic size, so measure again as they land. */
-    let settle: number | undefined;
-    const remeasure = () => {
-      clearTimeout(settle);
-      settle = window.setTimeout(() => {
-        measure();
-        refresh();
-      }, 60);
-    };
+    /* No remeasuring as the images land. It used to be necessary,
+       when a panel took its width from the shape of the photograph in
+       it and the track was therefore the wrong width until every file
+       had reported its size. The wall is uniform cards now — one width
+       and one 4:3 crop, both set in CSS — so the track measures the
+       same before and after a single image loads.
 
-    track.querySelectorAll("img").forEach((img) => {
-      if (!img.complete) img.addEventListener("load", remeasure, { once: true });
-    });
+       Left in, it was actively harmful: each late image fired another
+       measure, each measure collapsed the section for an instant, and
+       the document jumped under anyone scrolling through at the time.
 
+*/
     measure();
     onScroll(update);
     onResize(() => {
