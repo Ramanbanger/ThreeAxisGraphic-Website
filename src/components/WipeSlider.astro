@@ -280,6 +280,59 @@ const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
     // Keyboard, and anything else that drives the input.
     range.addEventListener("input", () => set(parseFloat(range.value)));
 
+    /* --- A nudge, once ------------------------------------------
+       A handle sitting still in the middle of a photograph reads as
+       a join between two pictures rather than as something you can
+       move. So the first time the panel comes into view it rocks a
+       couple of times and settles — the shape of the gesture it
+       wants, performed once.
+
+       Three conditions on it, all of which matter. Not under reduced
+       motion: unrequested movement is the whole category that
+       setting exists to stop. Not if the visitor has already touched
+       it, because then they know and it would be the interface
+       fidgeting under their hand. And not twice — the observer
+       disconnects on the first sighting. */
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let touched = false;
+      const mark = () => {
+        touched = true;
+      };
+      range.addEventListener("pointerdown", mark, { once: true });
+      range.addEventListener("keydown", mark, { once: true });
+      stage.addEventListener("pointerdown", mark, { once: true });
+
+      const nudge = () => {
+        if (touched) return;
+        const home = parseFloat(range.value) || 50;
+        const DUR = 1500;
+        const t0 = performance.now();
+        const tick = (now: number) => {
+          if (touched) return set(home);
+          const p = (now - t0) / DUR;
+          if (p >= 1) return set(home);
+          /* Two swings, damped to nothing, so it comes to rest
+             exactly where it started rather than drifting. */
+          set(home + Math.sin(p * Math.PI * 4) * 9 * (1 - p));
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      };
+
+      new IntersectionObserver(
+        (entries, obs) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            obs.disconnect();
+            /* A beat after it lands, or it happens while the panel is
+               still sliding up and nobody sees it. */
+            setTimeout(nudge, 550);
+          }
+        },
+        { threshold: 0.55 },
+      ).observe(fig);
+    }
+
     let dragging = false;
 
     const start = (e: PointerEvent, el: HTMLElement) => {

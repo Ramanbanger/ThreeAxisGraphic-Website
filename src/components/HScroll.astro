@@ -74,6 +74,22 @@ const { items, class: className = "" } = Astro.props;
         ))
       }
     </div>
+
+    <!-- A wall that only moves sideways has to say so. Nothing here
+         is a control: on a desktop the wall is driven by the page
+         scroll and on a phone by a swipe, so an arrow you could press
+         would be a fourth way of doing it and a promise the pinned
+         version cannot keep. These point both ways and then get out
+         of the way once you have started. -->
+    <p class="hs-cue" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="hs-cue-rule"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </p>
   </div>
 </section>
 
@@ -88,9 +104,64 @@ const { items, class: className = "" } = Astro.props;
   }
 
   .hs-pin {
+    position: relative;
     display: flex;
     align-items: center;
     overflow: hidden;
+  }
+
+  /* --- The cue -----------------------------------------------------
+     Two arrows and a hairline, sitting under the wall. */
+  .hs-cue {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(0.75rem, 2.5vw, 2rem);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-ink-3);
+    pointer-events: none;
+    transition: opacity 500ms var(--ease-out-soft);
+  }
+  .hs-cue svg {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .hs-cue-rule {
+    display: block;
+    width: clamp(2rem, 6vw, 4rem);
+    height: 1px;
+    background: currentColor;
+    opacity: 0.45;
+  }
+  /* The arrows breathe apart and back — the shape of the gesture,
+     not a spinner. Slow enough to read as an invitation. */
+  .hs-cue svg:first-of-type {
+    animation: hs-cue-l 2.8s var(--ease-out-soft) infinite;
+  }
+  .hs-cue svg:last-of-type {
+    animation: hs-cue-r 2.8s var(--ease-out-soft) infinite;
+  }
+  @keyframes hs-cue-l {
+    0%, 60%, 100% { transform: translateX(0); opacity: 0.75; }
+    30%           { transform: translateX(-0.28rem); opacity: 1; }
+  }
+  @keyframes hs-cue-r {
+    0%, 60%, 100% { transform: translateX(0); opacity: 0.75; }
+    30%           { transform: translateX(0.28rem); opacity: 1; }
+  }
+
+  /* It has been understood; stop saying it. */
+  .hs[data-moved="true"] .hs-cue {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hs-cue svg {
+      animation: none;
+    }
   }
 
   .hs-track {
@@ -323,8 +394,19 @@ const { items, class: className = "" } = Astro.props;
     const update = () => {
       if (!distance) return;
       const p = pinned(section);
+      if (p > 0.02) section.dataset.moved = "true";
       track.style.transform = `translate3d(${-(p * distance).toFixed(2)}px, 0, 0)`;
     };
+
+    /* And in the swipeable version there is no transform to watch —
+       the track is a real scroller, so watch that instead. */
+    track.addEventListener(
+      "scroll",
+      () => {
+        if (track.scrollLeft > 8) section.dataset.moved = "true";
+      },
+      { passive: true },
+    );
 
     /* The panels are lazy images: the track's width is wrong until
        they have their intrinsic size, so measure again as they land. */

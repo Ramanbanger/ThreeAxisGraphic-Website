@@ -332,9 +332,23 @@ const links = [
        nothing rather than as a header settling, so it keeps the size
        it started at — and keeps the shadow that makes it legible,
        since it is over a photograph either way. */
-    .sh--overlay .sh-brand,
+    /* Both states spelled out, and `:not(...)` carried on the first
+       so this matches the weight of the desktop rule above it rather
+       than losing to it. Written the short way, the 1200px rule won
+       on specificity whenever the header was not stuck and the mark
+       stayed at 2.5 — visible as the change simply not happening. */
+    .sh--overlay:not([data-stuck="true"]) .sh-brand,
     .sh--overlay[data-stuck="true"] .sh-brand {
-      transform: translateY(0.25rem) scale(2.5);
+      /* 4.5, not the 2.5 a desktop gets, and the reason is arithmetic
+         rather than taste. The page is drawn at 1280 and scaled to
+         about a third, so at 2.5 the whole lockup landed 50 physical
+         pixels tall and the wordmark under the mark was roughly ten —
+         below the size at which letterforms resolve, which reads as a
+         blurred logo rather than a small one. It is not a resolution
+         problem: the file decodes at five times the pixels the screen
+         can show. It is an angular size problem, and the only fix is
+         to make it bigger. */
+      transform: translateY(0.25rem) scale(4.5);
       text-shadow:
         0 1px 3px rgb(0 0 0 / 0.9),
         0 0 22px rgb(0 0 0 / 0.65);

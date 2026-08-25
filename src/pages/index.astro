@@ -420,9 +420,9 @@ const wall = [
           caps="Vehicle"
           size="h1"
         />
-        <div class="mt-10 flex flex-wrap justify-center gap-3">
-          <Button href={`tel:${TEL}`} variant="accent">Call the shop</Button>
-          <Button href={`mailto:${site.email}`} variant="glass">Email us</Button>
+        <div class="contact-actions mt-10 flex flex-wrap justify-center gap-3">
+          <Button href={`tel:${TEL}`} variant="accent" size="lg">Call the shop</Button>
+          <Button href={`mailto:${site.email}`} variant="glass" size="lg">Email us</Button>
         </div>
       </div>
     </Cinema>
@@ -441,6 +441,39 @@ const wall = [
   .page {
     width: 100%;
     overflow-x: clip;
+  }
+
+  /* --- The two actions on the contact panel ---------------------
+     These are the end of the page and the point of it, so they take
+     the large size rather than the default.
+
+     The touch step on top of that is arithmetic, not taste: the page
+     is drawn at 1280 and scaled to about a third, so a button that
+     measures a comfortable 56px here arrives about 16 real pixels
+     tall on a phone — under half the ~44px minimum a thumb wants.
+     Scaled here rather than in Button itself, because every other
+     button on the site has the same problem and fixing them all is a
+     bigger decision than this one. */
+  @media (pointer: coarse) {
+    /* Sized backwards from the thumb. A control wants about 44 real
+       pixels to be comfortable to hit; the page is drawn at 1280 and
+       scaled to roughly 0.29, so 44 real means about 150 here. At the
+       large size alone these came out 26 — under half of it, which is
+       why the target felt fussy rather than merely small. */
+    .contact-actions :global(.btn) {
+      font-size: 3rem;
+      letter-spacing: 0.1em;
+      min-height: 9.5rem;
+      padding-inline: 4.5rem;
+      gap: 1.1rem;
+    }
+    .contact-actions :global(.btn svg) {
+      width: 2.2rem;
+      height: 2.2rem;
+    }
+    .contact-actions {
+      gap: 1.5rem;
+    }
   }
 
   .hero {
