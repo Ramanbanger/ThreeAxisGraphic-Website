@@ -40,6 +40,11 @@ interface Props {
   focus?: string;
   /* Fill the parent stage instead of holding an aspect ratio. */
   fill?: boolean;
+  /* On a touch device, play the clip on a loop instead of tying it to
+     the scroll. Scrubbing wants a pointer you can hold still; a thumb
+     flicks and lets go, so the clip lurches and stops rather than
+     turning. Left off, the panel scrubs everywhere. */
+  loopOnTouch?: boolean;
   priority?: boolean;
   sizes?: string;
   widths?: number[];
@@ -55,6 +60,7 @@ const {
   aspect = "16 / 9",
   focus = "50% 50%",
   fill = false,
+  loopOnTouch = false,
   priority = false,
   sizes = "(min-width: 1152px) 1100px, 94vw",
   widths = [640, 900, 1200, 1600],
@@ -69,6 +75,7 @@ const {
   data-src-sm={srcSm}
   data-src-lg={srcLg}
   data-priority={priority ? "true" : undefined}
+  data-loop-on-touch={loopOnTouch ? "true" : undefined}
 >
   <div class="sv-stage">
     <Picture
@@ -228,6 +235,71 @@ const {
        poster is the whole component. */
     if (prefersReducedMotion() || saveData()) return null;
 
+    /* --- Looping, on a touch device -----------------------------
+       Scrubbing is direct manipulation: you hold a position and the
+       vehicle holds with you. A thumb does not do that — it flicks
+       and lets go — so on a phone the clip lurches forward and stops
+       dead rather than turning. Played on a loop it at least reads as
+       motion that was meant.
+
+       Deliberately after the checks above, and that ordering is the
+       whole safety of it: reduced motion and Data Saver still get the
+       poster and nothing else. This never overrides either. A phone
+       on a metered connection is exactly who Data Saver is for, and
+       autoplay is exactly what they asked not to receive.
+
+       `pointer: coarse` rather than a width query, because the page
+       is laid out at desktop width — by every measure CSS can take,
+       a phone here looks like a 1280px desktop. */
+    if (
+      fig.dataset.loopOnTouch === "true" &&
+      matchMedia("(pointer: coarse)").matches
+    ) {
+      /* The small cut, always. Layout width says 1280 on a phone, so
+         the usual pick would pull the large file — 1.6MB, autoplaying,
+         quite possibly over mobile data, to fill a stage a few hundred
+         real pixels wide. */
+      video.src = srcSm;
+      video.preload = "auto";
+      video.loop = true;
+      video.muted = true;
+      video.playsInline = true;
+
+      /* Same reveal rule as the scrubbed path: uncover the poster
+         only once a real frame has been painted, never on `loadeddata`
+         alone, which fires on phones that then paint nothing. */
+      type RVFC = HTMLVideoElement & {
+        requestVideoFrameCallback?: (cb: () => void) => number;
+      };
+      const rvfc = (video as RVFC).requestVideoFrameCallback;
+      const reveal = () => {
+        fig.dataset.shown = "true";
+      };
+      if (rvfc) rvfc.call(video, reveal);
+      else video.addEventListener("loadeddata", reveal, { once: true });
+
+      /* Play once there is something to play, and only then. Asking
+         first and calling `load()` after does not work: `load()`
+         resets the element and aborts the pending play, so the clip
+         sits on frame zero looking like autoplay was blocked when
+         nothing had blocked it.
+
+         Autoplay can still be refused for real — Low Power Mode on
+         iOS turns it off wholesale. Nothing to do about that but
+         leave the poster up, which is a perfectly good hero. */
+      video.addEventListener(
+        "canplay",
+        () => {
+          video.play().catch(() => {});
+        },
+        { once: true },
+      );
+      video.load();
+
+      /* No scroll listener and no pin: nothing here is tied to the
+         page position any more. */
+      return true;
+    }
 
     let loaded = false;
     let duration = 0;
