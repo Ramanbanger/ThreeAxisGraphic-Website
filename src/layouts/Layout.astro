@@ -40,7 +40,17 @@ const schema = localBusinessSchema();
 <html lang="en-CA" class="bg-paper">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The desktop layout on every device. A phone lays the page out
+         at 1280 CSS pixels and scales the result down to fit its
+         screen, which is exactly what a browser's "Request desktop
+         site" does — same breakpoints, same composition, same page,
+         just smaller. Zoom is deliberately left enabled: at this
+         scale pinching is the only way to read body copy.
+
+         Revert by putting `width=device-width, initial-scale=1` back:
+         every phone layout in the stylesheets is still here and starts
+         working again the moment the layout viewport is narrow. -->
+    <meta name="viewport" content="width=1280" />
     <meta name="generator" content={Astro.generator} />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0b0b" />
@@ -75,6 +85,21 @@ const schema = localBusinessSchema();
     <meta name="geo.placename" content="Ottawa" />
 
     <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+    <!-- Runs before the first paint, on purpose.
+
+         Two things key off `data-anim`: the reveal system hides what
+         it is about to animate, and the hero reserves the extra
+         height it scrubs its clip across. Setting it from a module at
+         the end of <body> meant the page rendered once unpinned and
+         unhidden, then jumped — a layout shift on the largest element
+         on the page, and a flash of every element that was about to
+         fade in. Four lines in the head costs less than either. -->
+    <script is:inline>
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.dataset.anim = "on";
+      }
+    </script>
   </head>
   <body class="bg-paper text-ink font-display antialiased">
     <slot />

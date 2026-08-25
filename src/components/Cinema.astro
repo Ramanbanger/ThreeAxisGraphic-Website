@@ -21,8 +21,13 @@ interface Props {
      little as the type needs: this is dimming the actual product. */
   dim?: number;
   /* The media drifts against the scroll. 0 is off; 1 is the house
-     amount. Anything above ~1.5 stops reading as depth and starts
-     reading as a bug. */
+     amount.
+
+     Note this is mutually exclusive with showing the whole frame:
+     drift needs the media taller than its stage, and the overhang is
+     a crop however gently it moves. Off by default because the stage
+     is matched to the footage's ratio — turn it on per section only
+     where losing the top and bottom of a shot does not matter. */
   parallax?: number;
   /* A slow push-in as the section arrives, 1.06 → 1. */
   zoom?: boolean;
@@ -36,6 +41,11 @@ interface Props {
   /* Full-bleed by default. Turn off inside an already-full-width
      parent, or the 100vw break-out doubles up. */
   bleed?: boolean;
+  /* The shape of the media in the slot, as `w / h`. The stage takes
+     it so `cover` has nothing left to crop. Read it off the asset
+     (`${img.width} / ${img.height}`) rather than typing a ratio, or
+     swapping a photo silently reintroduces a crop. */
+  ratio?: string;
   class?: string;
   /* Anything else (an id for an in-page anchor, ARIA) lands on the
      <section>. */
@@ -46,13 +56,35 @@ const {
   height = "tall",
   scrim = "bottom",
   dim = 0,
-  parallax = 1,
+  parallax = 0,
   zoom = false,
   place = "bottom-left",
   bleed = true,
+  ratio = "16 / 9",
   class: className = "",
   ...rest
 } = Astro.props;
+
+/* Drift needs the media taller than its stage, and that overhang has
+   to come out of the picture somewhere. Left alone it comes off the
+   sides — on a stage matched to the footage, a 14% overhang costs 22%
+   of the frame's width, which on a van that fills the frame means
+   cropping the vehicle.
+
+   So the stage is made proportionally *wider* instead. The media box
+   then holds the footage's exact ratio — nothing is lost left or
+   right — and the drift eats into the ceiling and the floor, which is
+   what the extra height was for. */
+const [rw, rh] = ratio.split("/").map((n) => parseFloat(n));
+const mediaAspect = rw / rh;
+
+/* Percent of the stage height added above and below. */
+const overscan = parallax > 0 ? 6.5 * Math.min(parallax, 1.5) : 0;
+const stageAspect = parallax > 0 ? mediaAspect * (1 + (overscan * 2) / 100) : mediaAspect;
+
+/* The furthest the media can travel, as a percent of its own height,
+   before an edge would show. Held back a touch for rounding. */
+const parMax = parallax > 0 ? ((100 * overscan) / (100 + 2 * overscan)) * 0.92 : 0;
 ---
 
 <section
@@ -63,12 +95,15 @@ const {
     bleed && "u-bleed",
     className,
   ]}
+  style={`--cin-ratio:${stageAspect}`}
   {...rest}
 >
   <div
     class="cin-media"
     data-cin-media
     data-parallax={parallax > 0 ? String(parallax) : undefined}
+    data-par-max={parallax > 0 ? parMax.toFixed(3) : undefined}
+    style={parallax > 0 ? `--par-over:${overscan}%` : undefined}
     data-zoom={zoom ? "true" : undefined}
   >
     <slot name="media" />
@@ -117,10 +152,12 @@ const {
     z-index: 0;
   }
 
-  /* Oversized top and bottom so there is something to slide, and the
-     stage never shows its own floor at the extremes of the drift. */
+  /* Oversized top and bottom so there is something to slide. The
+     amount is set by the component from the parallax value, and the
+     travel below it is derived from the same number, so the stage
+     can never show its own floor at either extreme. */
   .cin-media[data-parallax] {
-    inset: -8% 0;
+    inset: calc(var(--par-over, 6.5%) * -1) 0;
     transform: translate3d(0, var(--par, 0%), 0) scale(var(--par-scale, 1));
     will-change: transform;
   }
@@ -152,7 +189,7 @@ const {
     z-index: 3;
     display: flex;
     min-height: inherit;
-    padding: clamp(1.5rem, 5vw, 5rem);
+    padding: var(--shell-gutter);
   }
   .cin--screen .cin-body {
     min-height: 100svh;
@@ -184,15 +221,6 @@ const {
     justify-content: flex-start;
   }
 
-  /* The sticky call bar is fixed over the bottom of every phone
-     screen. Anything placed against that edge has to clear it. */
-  @media (max-width: 767px) {
-    .cin--bottom-left .cin-body,
-    .cin--bottom-center .cin-body {
-      padding-bottom: 5.5rem;
-    }
-  }
-
   /* A 16:9 clip in a portrait stage crops to a slice of itself, and
      the taller the stage the worse it gets. Phones get a shorter one
      so more of the vehicle survives the crop; letterboxing instead
@@ -216,6 +244,75 @@ const {
     align-items: flex-start;
     justify-content: flex-start;
   }
+  /* Nothing is cropped above the phone breakpoint.
+
+     A viewport-height stage forces the media to cover a shape it was
+     never shot in — at 1500x1195 a 16:9 frame loses 30% of its width
+     to the crop. So the stage takes the footage's shape instead of
+     the window's: full width, edge to edge, and the whole frame on
+     screen. The body is lifted out of the flow so overlaid type
+     cannot push the stage away from that ratio.
+
+     Phones keep a taller stage and an aimed crop, because 16:9 of a
+     375px screen is a 211px band with nowhere to put a headline. */
+  @media (min-width: 900px) {
+    .cin--screen,
+    .cin--tall {
+      min-height: 0;
+      aspect-ratio: var(--cin-ratio, 16 / 9);
+    }
+    .cin--screen .cin-body,
+    .cin--tall .cin-body {
+      position: absolute;
+      inset: 0;
+      min-height: 0;
+    }
+  }
+
+  /* --- Phones -------------------------------------------------
+     16:9 of a 375px screen is a 211px band, which is too short to
+     carry a headline on top of it. So rather than crop the shot to
+     make room — 25% of the frame survived a full-height portrait
+     stage — the picture keeps its shape and the type moves below it.
+
+     Nothing overlaps any more, so the scrim and the dimming pass
+     come off too: they existed to make white type legible on a
+     photograph, and there is no longer any type on the photograph. */
+  @media (max-width: 899px) {
+    .cin--screen,
+    .cin--tall,
+    .cin--screen .cin-body,
+    .cin--tall .cin-body {
+      min-height: 0;
+    }
+
+    .cin--screen,
+    .cin--tall {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cin-media {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      aspect-ratio: var(--cin-ratio, 16 / 9);
+    }
+
+    .cin-body {
+      position: relative;
+      inset: auto;
+      align-items: flex-start;
+      padding-block: clamp(1.75rem, 7vw, 2.75rem);
+      padding-bottom: clamp(1.75rem, 7vw, 2.75rem);
+    }
+
+    .cin-scrim,
+    .cin-dim {
+      display: none;
+    }
+  }
+
 </style>
 
 <script>
@@ -233,15 +330,15 @@ const {
     if (stages.length) {
       onScroll(() => {
         for (const el of stages) {
-          const amount = parseFloat(el.dataset.parallax || "1");
+          const max = parseFloat(el.dataset.parMax || "0");
           const p = travel(el.parentElement ?? el);
 
           /* Centred on 0.5 so the shot is in its natural position
              when the stage is mid-screen. */
-          el.style.setProperty("--par", `${((p - 0.5) * 6 * amount).toFixed(3)}%`);
+          el.style.setProperty("--par", `${((p - 0.5) * 2 * max).toFixed(3)}%`);
 
           if (el.dataset.zoom) {
-            el.style.setProperty("--par-scale", (1.06 - p * 0.06).toFixed(4));
+            el.style.setProperty("--par-scale", (1.12 - p * 0.12).toFixed(4));
           }
         }
       });

@@ -120,5 +120,29 @@ swallow every scroll after it for the rest of the session.
 | --- | --- |
 | `npm install` | Install dependencies |
 | `npm run dev` | Dev server on http://localhost:4321 |
+| `npm run dev:fresh` | Same, after clearing Vite's cache — see below |
 | `npm run build` | Build to `./dist/` |
 | `npm run preview` | Preview the build |
+
+### When the dev server disagrees with the code
+
+Astro's scoped `<style>` blocks are transformed once and cached by
+Vite. Editing *inside* a rule hot-reloads fine, but **adding, removing
+or moving whole rules can leave the old stylesheet being served** while
+the markup updates around it. The result is a page that is a mix of two
+versions — a `height` from a layout you reverted, a `position` from
+before you changed it — and no amount of reloading the browser fixes
+it, because the browser is being sent the stale file.
+
+It has bitten this project three times. If the page disagrees with the
+source, that is the first thing to suspect:
+
+```
+npm run dev:fresh
+```
+
+The built output is the tiebreaker and never has this problem:
+
+```
+npm run build && npm run preview
+```

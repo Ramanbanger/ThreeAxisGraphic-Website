@@ -5,7 +5,7 @@
    Pure CSS — no JS, and it flattens under reduced-motion. */
 
 interface Props {
-  variant?: "primary" | "accent" | "secondary" | "ghost" | "inverse";
+  variant?: "primary" | "accent" | "secondary" | "ghost" | "inverse" | "glass";
   size?: "sm" | "md" | "lg";
   href?: string;
   type?: "button" | "submit";
@@ -53,6 +53,10 @@ const variants = {
     "bg-transparent border-transparent text-ink-3 hover:text-ink hover:bg-paper-2",
   inverse:
     "bg-transparent border-ink/40 text-ink hover:bg-ink hover:border-ink hover:text-paper",
+  /* For a button standing on a full-bleed photograph. A solid fill
+     there punches a hole in the picture; glass lets the shot carry on
+     underneath while still giving the label something to sit on. */
+  glass: "u-glass text-ink hover:bg-white/15 hover:border-white/35",
 };
 
 const disabledCls =

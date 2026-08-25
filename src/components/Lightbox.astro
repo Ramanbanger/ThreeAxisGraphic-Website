@@ -220,7 +220,8 @@ const { shots } = Astro.props;
     position: absolute;
     inset: 0;
     background: rgb(31 51 38 / 0.55);
-    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
   }
 
   .lb-panel {
@@ -303,7 +304,8 @@ const { shots } = Astro.props;
     border-radius: var(--radius-pill);
     background: rgb(246 242 234 / 0.14);
     color: var(--color-on-dark);
-    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
     transition: background-color 180ms var(--ease-out-soft);
   }
   .lb-nav:hover,

@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 
 /* The real logo drops in at src/assets/brand/logo.(svg|png|webp|jpg).
    Nothing else needs changing — this picks it up automatically and the
@@ -16,19 +16,43 @@ interface Props {
   height?: number;
   /* Show "Three Axis Graphics" under the 3AG mark. */
   withWordmark?: boolean;
+  /* The largest factor a caller's CSS will enlarge this by. Layout
+     size is unchanged — this only decides how many pixels to decode,
+     so a mark blown up on a hero is not asked to invent them. */
+  maxScale?: number;
   class?: string;
 }
 
-const { height = 32, withWordmark = false, class: className = "" } = Astro.props;
+const {
+  height = 32,
+  withWordmark = false,
+  maxScale = 1,
+  class: className = "",
+} = Astro.props;
+
+/* `height` is the layout height, not the resolution to decode at — CSS
+   pins the height back down, so every extra pixel goes into sharpness.
+   The mark has to survive both the device's pixel ratio and whatever
+   the caller enlarges it by; at the layout size alone it was being
+   upscaled about four times on the hero and arrived soft. Three device
+   pixels to the CSS pixel covers the densest screens and still leaves
+   the file at a few tens of kB. */
+const ratio = logo ? logo.width / logo.height : 1;
+const renderH = logo
+  ? Math.min(logo.height, Math.round(height * maxScale * 3))
+  : height;
+const renderW = Math.round(renderH * ratio);
 ---
 
 {
   logo ? (
-    <Image
+    <Picture
       src={logo}
       alt="Three Axis Graphics"
-      height={height}
-      width={Math.round(height * (logo.width / logo.height))}
+      height={renderH}
+      width={renderW}
+      formats={["avif", "webp"]}
+      fallbackFormat="webp"
       loading="eager"
       class={`block w-auto ${className}`}
       style={`height:${height}px`}

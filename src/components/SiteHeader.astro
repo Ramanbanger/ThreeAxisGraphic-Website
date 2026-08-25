@@ -15,7 +15,9 @@ import Logo from "./Logo.astro";
 interface Props {
   tel: string;
   current?: string;
-  /* Float over the section below instead of taking up space. */
+  /* Float over the section below instead of pushing it down. The
+     header is fixed either way — this only decides whether the page
+     reserves room for it. */
   overlay?: boolean;
   class?: string;
 }
@@ -45,7 +47,7 @@ const links = [
   </nav>
 
   <a href="/" aria-label="Three Axis Graphics — home" class="sh-brand">
-    <Logo height={34} withWordmark />
+    <Logo height={34} withWordmark maxScale={overlay ? 2.5 : 1} />
   </a>
 
   <div class="sh-action">
@@ -53,21 +55,109 @@ const links = [
   </div>
 </header>
 
+<!-- Reserves the row the fixed header no longer occupies. Sits it out
+     on a desktop overlay, where the header is meant to float on the
+     hero, but never on a phone: there the picture starts immediately
+     under it and would otherwise lose its top to the bar. -->
+<div class="sh-spacer" aria-hidden="true"></div>
+
 <style>
+  /* Fixed on every page and at every scroll position. The bar behind
+     it is absent at the top — where it sits on the hero, which is the
+     point — and fades in once the page has moved, because past that
+     first screen it is over photographs that will not hold 11px
+     white caps on their own. */
   .sh {
-    position: relative;
-    z-index: 30;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 1rem;
     padding-block: clamp(1.1rem, 2.2vw, 1.75rem);
-    padding-inline: clamp(1.25rem, 5vw, 5rem);
+    padding-inline: var(--shell-gutter);
   }
 
-  .sh--overlay {
+  /* Glass, with nothing behind it. No fill — what you see is the page
+     itself blurred, so the photograph keeps its own colour instead of
+     going grey behind a black sheet.
+
+     It lives on a pseudo-element rather than on the header, for two
+     reasons. It hangs below the header's own box, so the blur has
+     somewhere to dissolve into; and it can be masked without taking
+     the navigation's opacity with it — masking the header itself
+     would fade the very type the glass exists to keep legible.
+
+     The mask is what removes the hard edge: the blur is solid across
+     the bar and falls off to nothing over the overhang, so the
+     picture underneath comes back gradually instead of at a line. */
+  .sh::before {
+    content: "";
     position: absolute;
-    inset: 0 0 auto 0;
+    inset: 0 0 -2.75rem 0;
+    /* Not -1. A negative index puts the pseudo behind its own parent,
+       and `backdrop-filter` then has no backdrop left to filter — the
+       blur silently does nothing. It sits at 0 and the header's
+       children are lifted above it instead. */
+    z-index: 0;
+    /* Prefixed first, standard last. The build deduplicates these and
+       keeps whichever comes second — with the order reversed it
+       shipped only `-webkit-backdrop-filter`, which Firefox does not
+       implement, so the glass silently vanished there. */
+    -webkit-backdrop-filter: blur(16px) saturate(1.1);
+    backdrop-filter: blur(16px) saturate(1.1);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgb(0 0 0) 0%,
+      rgb(0 0 0) 46%,
+      rgb(0 0 0 / 0.6) 68%,
+      rgb(0 0 0 / 0.22) 85%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgb(0 0 0) 0%,
+      rgb(0 0 0) 46%,
+      rgb(0 0 0 / 0.6) 68%,
+      rgb(0 0 0 / 0.22) 85%,
+      transparent 100%
+    );
+    opacity: 0;
+    transition: opacity 320ms var(--ease-out-soft);
+    pointer-events: none;
+  }
+  .sh[data-stuck="true"]::before {
+    opacity: 1;
+  }
+
+  /* Legibility comes from the type rather than a tint: 11px caps over
+     a blurred but still bright photograph need an edge, and a shadow
+     gives them one without putting a fill back. */
+  .sh[data-stuck="true"] .sh-link,
+  .sh[data-stuck="true"] .sh-brand {
+    text-shadow:
+      0 1px 3px rgb(0 0 0 / 0.85),
+      0 0 14px rgb(0 0 0 / 0.55);
+  }
+
+  .sh-spacer {
+    height: var(--sh-h, 5.25rem);
+  }
+  @media (min-width: 768px) {
+    .sh--overlay + .sh-spacer {
+      display: none;
+    }
+  }
+
+  /* Above the glass layer. */
+  .sh-nav,
+  .sh-brand,
+  .sh-action {
+    position: relative;
+    z-index: 1;
   }
 
   .sh-nav {
@@ -109,8 +199,170 @@ const links = [
     color: var(--color-lime);
   }
 
+  /* --- The brand, large on arrival ----------------------------
+     At 34px in the middle of a wide bar the wordmark lost to the
+     client's own branding on the side of the truck behind it. So on
+     a hero it arrives large and settles to the compact size as soon
+     as the page moves.
+
+     It is a transform, not a size change: the header's box stays the
+     height it always was, so nothing below it shifts and the spacer
+     that reserves its row stays correct.
+
+     It grows in place at the top of the frame rather than translating
+     down into the middle of the picture: the links sit well clear to
+     either side, and the top of this hero is the dark ceiling of the
+     bay rather than the lit panel the mark used to land on halfway
+     down. How far it grows depends on how much room the bar has.
+
+     Phones are left alone — the wordmark already spans most of the
+     screen there, and there is no room to grow into. */
+  @media (min-width: 768px) {
+    .sh--overlay .sh-brand {
+      transform-origin: top center;
+      transition: transform 560ms var(--ease-cinema);
+    }
+    .sh--overlay:not([data-stuck="true"]) .sh-brand {
+      transform: translateY(0.25rem) scale(1.9);
+    }
+    /* It lands on a photograph, so it needs separating from whatever
+       is behind it — but not with a scrim. A radial gradient has no
+       idea what shape the mark is: it darkens a disc, and against a
+       photograph that disc reads as a blot of black rather than as
+       light falling away. A drop-shadow follows the file's own alpha,
+       so the darkening hugs the letterforms and stops. The radii are
+       in the mark's own space, so the scale multiplies them too. */
+    .sh--overlay:not([data-stuck="true"]) .sh-brand {
+      text-shadow:
+        0 1px 3px rgb(0 0 0 / 0.9),
+        0 0 22px rgb(0 0 0 / 0.65);
+    }
+
+    /* The ending shape stays at 50%, which inscribes the ellipse in
+       the box: a background is painted only inside its own element,
+       so a radius past the halfway mark gets sliced off at the edge
+       while still carrying ink — a faint rectangle over the picture,
+       and the scale transform magnifies it. The inset is what sizes
+       the scrim; the radius must never be asked to exceed it. */
+    .sh--overlay .sh-brand :global(img) {
+      transition: filter 560ms var(--ease-cinema);
+    }
+    .sh--overlay:not([data-stuck="true"]) .sh-brand :global(img) {
+      filter:
+        drop-shadow(0 1px 2px rgb(0 0 0 / 0.9))
+        drop-shadow(0 0 7px rgb(0 0 0 / 0.7))
+        drop-shadow(0 0 18px rgb(0 0 0 / 0.4));
+    }
+  }
+
+  /* At the very bottom of the desktop range the links reach to within
+     a few pixels of the enlarged mark, so it takes a smaller step up
+     there rather than crowding them. */
+  @media (min-width: 768px) and (max-width: 849px) {
+    .sh--overlay:not([data-stuck="true"]) .sh-brand {
+      transform: translateY(0.25rem) scale(1.55);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .sh--overlay:not([data-stuck="true"]) .sh-brand {
+      transform: translateY(0.25rem) scale(2.5);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sh--overlay .sh-brand {
+      transition: none;
+    }
+  }
+
+  /* --- Touch ------------------------------------------------------
+     The page is laid out at desktop width and scaled down to fit, so
+     on a phone this header's 11px caps arrive about three physical
+     pixels tall and the mark shrinks out from under you as soon as
+     you scroll. A width query cannot see any of that — the viewport
+     genuinely is 1280 and looks like a desktop by every measure CSS
+     can test — so the pointer is what gives the device away. A mouse
+     never matches, which is what keeps the desktop untouched.
+
+     Four links at a readable size would not fit the row, so the two
+     that survive are the two that show the work. Materials and
+     Contact are still reachable from the index at the foot of the
+     landing page, and the shop's number is in this row already. */
+  @media (pointer: coarse) {
+    .sh-nav {
+      gap: 1.75rem;
+    }
+
+    /* Sized against the mark, not against the phone. The wordmark
+       block stands 85px in this layout, and a header's labels want
+       to be roughly a quarter of that — subordinate to the brand,
+       which is what makes a row like this read as designed rather
+       than as shouting. Set to fill the screen instead they were
+       nearly a third of the width of the page and overpowered the
+       thing they sit beside.
+
+       11px was the other failure: at the third-size this layout is
+       drawn at on a phone it arrived about three real pixels tall.
+       28 lands near eight, which is small — deliberately so — but
+       legible, and it holds the proportion. */
+    .sh-nav .sh-link {
+      font-size: 1.75rem;
+      letter-spacing: 0.12em;
+      padding-block: 0.85rem;
+    }
+
+    /* A step below the navigation, so the row reads brand first,
+       destinations second, action third — rather than three things
+       competing at one size. */
+    .sh-link--action {
+      font-size: 1.375rem;
+      letter-spacing: 0.12em;
+      padding-block: 0.85rem;
+    }
+
+    .sh-nav .sh-link[href="/materials/"],
+    .sh-nav .sh-link[href="/contact/"] {
+      display: none;
+    }
+
+    /* One size, all the way down the page. The enlargement is
+       normally spent on the hero and handed back the moment you
+       scroll; at this scale that reads as the mark falling away to
+       nothing rather than as a header settling, so it keeps the size
+       it started at — and keeps the shadow that makes it legible,
+       since it is over a photograph either way. */
+    .sh--overlay .sh-brand,
+    .sh--overlay[data-stuck="true"] .sh-brand {
+      transform: translateY(0.25rem) scale(2.5);
+      text-shadow:
+        0 1px 3px rgb(0 0 0 / 0.9),
+        0 0 22px rgb(0 0 0 / 0.65);
+    }
+    .sh--overlay .sh-brand :global(img),
+    .sh--overlay[data-stuck="true"] .sh-brand :global(img) {
+      filter:
+        drop-shadow(0 1px 2px rgb(0 0 0 / 0.9))
+        drop-shadow(0 0 7px rgb(0 0 0 / 0.7))
+        drop-shadow(0 0 18px rgb(0 0 0 / 0.4));
+    }
+  }
+
   /* --- Phone: wordmark first, links centred under it, no action. --- */
   @media (max-width: 767px) {
+    /* The phone layout puts the photograph in flow with no scrim, so
+       the header is glass from the start rather than only once
+       scrolled — but still no fill. */
+    .sh::before {
+      opacity: 1;
+    }
+    .sh .sh-link,
+    .sh .sh-brand {
+      text-shadow:
+        0 1px 3px rgb(0 0 0 / 0.85),
+        0 0 14px rgb(0 0 0 / 0.55);
+    }
+
     .sh {
       grid-template-columns: 1fr;
       justify-items: center;
@@ -132,3 +384,56 @@ const links = [
     }
   }
 </style>
+
+<script>
+  import { onScroll, onResize } from "../lib/scroll";
+
+  const header = document.querySelector<HTMLElement>(".sh");
+  if (header) {
+    /* The spacer has to match whatever the header actually measures —
+       the nav wraps to two rows on a narrow screen, so a hard-coded
+       height would be wrong on exactly the devices that can least
+       afford a gap. */
+    const measure = () =>
+      document.documentElement.style.setProperty(
+        "--sh-h",
+        `${Math.round(header.getBoundingClientRect().height)}px`,
+      );
+
+    measure();
+    onResize(measure);
+
+    /* Scroll the page has spent holding something still rather than
+       moving it. A pinned panel absorbs its own height in scrolling
+       before anything shifts, and for that whole stretch `scrollY` is
+       climbing while the picture under the header has not moved a
+       pixel. Read raw, the header takes its bar and drops the mark
+       twenty-four pixels in — over a hero that is still sitting
+       exactly where it was, which is the one moment the enlarged mark
+       is meant to be on screen for.
+
+       Measured from the track rather than assumed to be at the top of
+       the document, so a pinned panel further down the page counts
+       the same way. */
+    const held = () => {
+      const track = document.querySelector<HTMLElement>(
+        '[data-scrub-track][data-pinned="true"]',
+      );
+      const pin = track?.querySelector<HTMLElement>("[data-scrub-pin]");
+      if (!track || !pin) return 0;
+      const r = track.getBoundingClientRect();
+      const travel = Math.max(0, r.height - pin.offsetHeight);
+      /* Measured from where the stage comes to rest, not from the top
+         of the window — on a phone this header keeps its own row and
+         the stage stops below it. The same offset the scrub uses, so
+         the bar and the clip agree about when the hold began. */
+      const rest = parseFloat(getComputedStyle(pin).top) || 0;
+      /* How much of that hold this scroll position has used up. */
+      return Math.min(Math.max(rest - r.top, 0), travel);
+    };
+
+    onScroll(() => {
+      header.dataset.stuck = String(scrollY - held() > 24);
+    });
+  }
+</script>

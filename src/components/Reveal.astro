@@ -30,8 +30,10 @@
 
   if (prefersReducedMotion()) {
     /* Nothing to do — the CSS only hides things once `anim` is set,
-       and we are deliberately never setting it. */
+       and the inline script in <head> deliberately never set it. */
   } else {
+    /* Already set before first paint; kept here so the flag is still
+       correct if that inline script is ever dropped. */
     root.dataset.anim = "on";
 
     /* Split before the observer runs, so the first measurement sees

@@ -20,10 +20,16 @@ interface Props {
 
 const { items, class: className = "" } = Astro.props;
 const [left, centre, right] = items;
+
+/* Each frame is set to the ratio of the file behind it, so `cover`
+   has nothing to crop. Reading it off the asset rather than hard-coding
+   means swapping a photo cannot silently reintroduce a crop. */
+const ratio = (img: ImageMetadata) => `${img.width} / ${img.height}`;
 ---
 
 <div class:list={["cl", className]}>
-  <figure class="cl-item cl-item--left" style={`--focus:${left.focus ?? "50% 50%"}`}>
+  <figure class="cl-item cl-item--left"
+    style={`--focus:${left.focus ?? "50% 50%"}; --shot-ratio:${ratio(left.src)}`}>
     <Picture
       src={left.src}
       alt={left.alt}
@@ -36,7 +42,8 @@ const [left, centre, right] = items;
     />
   </figure>
 
-  <figure class="cl-item cl-item--centre" style={`--focus:${centre.focus ?? "50% 50%"}`}>
+  <figure class="cl-item cl-item--centre"
+    style={`--focus:${centre.focus ?? "50% 50%"}; --shot-ratio:${ratio(centre.src)}`}>
     <Picture
       src={centre.src}
       alt={centre.alt}
@@ -49,7 +56,8 @@ const [left, centre, right] = items;
     />
   </figure>
 
-  <figure class="cl-item cl-item--right" style={`--focus:${right.focus ?? "50% 50%"}`}>
+  <figure class="cl-item cl-item--right"
+    style={`--focus:${right.focus ?? "50% 50%"}; --shot-ratio:${ratio(right.src)}`}>
     <Picture
       src={right.src}
       alt={right.alt}
@@ -75,6 +83,7 @@ const [left, centre, right] = items;
     margin: 0;
     overflow: hidden;
     background-color: var(--color-void);
+    aspect-ratio: var(--shot-ratio, 16 / 9);
   }
 
   .cl-item :global(.cl-img) {
@@ -85,55 +94,41 @@ const [left, centre, right] = items;
     object-position: var(--focus, 50% 50%);
   }
 
-  /* --- Phone: a stagger down the page, each frame taking one edge
-     and leaving the other, so the column never reads as a stack of
-     centred cards. --- */
+  /* --- Phone: each frame takes one edge and leaves the other, so
+     the column never reads as a stack of centred cards. --- */
   @media (max-width: 899px) {
     .cl {
       grid-template-columns: 1fr;
-      row-gap: clamp(1rem, 4vw, 2rem);
+      row-gap: clamp(0.5rem, 2vw, 1rem);
     }
     .cl-item--left {
-      width: 78%;
+      width: 82%;
       margin-right: auto;
-      margin-left: calc(clamp(1.25rem, 5vw, 2.5rem) * -1);
-      aspect-ratio: 4 / 5;
     }
     .cl-item--centre {
       width: 92%;
       margin-left: auto;
-      margin-right: calc(clamp(1.25rem, 5vw, 2.5rem) * -1);
-      aspect-ratio: 4 / 3;
     }
     .cl-item--right {
-      width: 66%;
-      margin-left: 18%;
-      aspect-ratio: 1 / 1;
+      width: 70%;
+      margin-left: 12%;
     }
   }
 
-  /* --- Desktop: three columns, the outer two pushed past the
-     viewport edge by their own margin. --- */
+  /* --- Desktop: three columns running the full width of the screen,
+     the outer two cut by its edges. They are aligned to the bottom
+     and staggered from the top, so the row ends on one flush line
+     and the section below can butt straight against it — a ragged
+     bottom edge is where the empty black used to collect. --- */
   @media (min-width: 900px) {
     .cl {
-      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.3fr) minmax(0, 0.92fr);
-      column-gap: clamp(1rem, 2.4vw, 2.5rem);
-      /* Pull the whole row wider than its container so the outer
-         frames are genuinely cut by the screen. */
-      margin-inline: clamp(-6rem, -5vw, -2rem);
-      align-items: start;
+      grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.28fr) minmax(0, 0.86fr);
+      column-gap: clamp(0.5rem, 1.4vw, 1.25rem);
+      align-items: end;
     }
 
-    .cl-item--left {
-      aspect-ratio: 3 / 4;
-      margin-top: clamp(3rem, 7vw, 8rem);
-    }
-    .cl-item--centre {
-      aspect-ratio: 5 / 7;
-    }
-    .cl-item--right {
-      aspect-ratio: 3 / 4;
-      margin-top: clamp(6rem, 13vw, 15rem);
-    }
+    /* Every frame keeps the shape it was shot in. The rhythm comes
+       from the column widths — a wider frame is simply a taller one —
+       rather than from three different crops of the same footage. */
   }
 </style>

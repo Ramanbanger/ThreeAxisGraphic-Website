@@ -16,8 +16,12 @@ import { Picture } from "astro:assets";
    of motion a vestibular disorder cannot tolerate, so the swipeable
    version is the correct answer there rather than a fallback.
 
-   Panels alternate width by the shape of the shot, so it reads as a
-   hung wall rather than a conveyor belt. */
+   Every panel is the same card: one width, one crop, rounded, on a
+   glass rim. Photographs shot on phones in a dozen different lights
+   and seasons read as one set when the frame around them never
+   changes — the differences between them stop being the first thing
+   you notice. The shot's own proportions are given up to get that;
+   `focus` is what decides which part of a frame survives the crop. */
 
 interface Props {
   items: {
@@ -25,7 +29,9 @@ interface Props {
     alt: string;
     caption?: string;
     sub?: string;
-    /* `wide` for a landscape frame, `tall` for a portrait one. */
+    /* No longer changes the card — every panel is one size now. Kept
+       so the callers that still pass it do not break; safe to drop
+       from both sides in one pass. */
     size?: "wide" | "tall";
     focus?: string;
   }[];
@@ -33,6 +39,7 @@ interface Props {
 }
 
 const { items, class: className = "" } = Astro.props;
+
 ---
 
 <section class:list={["hs", className]} data-hscroll>
@@ -48,20 +55,21 @@ const { items, class: className = "" } = Astro.props;
               <Picture
                 src={it.src}
                 alt={it.alt}
-                widths={[360, 560, 820, 1100]}
-                sizes="(min-width: 900px) 42vw, 76vw"
+                widths={[420, 640, 900, 1300]}
+                sizes="(pointer: coarse) 62vw, (min-width: 900px) 52vw, 76vw"
                 formats={["avif", "webp"]}
                 fallbackFormat="webp"
                 loading="lazy"
                 class="hs-img"
               />
+
+              {(it.caption || it.sub) && (
+                <figcaption class="hs-cap">
+                  {it.caption && <span class="hs-title u-serif">{it.caption}</span>}
+                  {it.sub && <span class="hs-sub u-label">{it.sub}</span>}
+                </figcaption>
+              )}
             </div>
-            {(it.caption || it.sub) && (
-              <figcaption class="hs-cap">
-                {it.caption && <span class="hs-title u-serif">{it.caption}</span>}
-                {it.sub && <span class="hs-sub u-label">{it.sub}</span>}
-              </figcaption>
-            )}
           </figure>
         ))
       }
@@ -73,6 +81,10 @@ const { items, class: className = "" } = Astro.props;
   .hs {
     position: relative;
     background-color: var(--color-paper);
+    /* Local, not the global `--radius-card`. That token is 0 for the
+       whole site on purpose and every other picture on the page still
+       obeys it; this wall is the one place that does not. */
+    --hs-radius: 16px;
   }
 
   .hs-pin {
@@ -85,31 +97,67 @@ const { items, class: className = "" } = Astro.props;
     display: flex;
     align-items: center;
     gap: clamp(1rem, 2.6vw, 2.75rem);
-    padding-inline: clamp(1.25rem, 5vw, 5rem);
+    padding-inline: var(--shell-gutter);
     will-change: transform;
   }
 
+  /* --- The card ---------------------------------------------------
+     One width and one crop for every panel on the wall. The rim is a
+     glass one: a translucent fill, a hairline edge and a blur.
+
+     Worth knowing what the blur can and cannot do here. `backdrop-
+     filter` works on whatever is behind the element, and behind the
+     rim is the section's own flat near-black ground — blurring it
+     produces exactly itself. So on the rim the glass reads as the
+     fill and the hairline, and the blur only genuinely shows on the
+     caption bar, which sits over the photograph. That is why the
+     caption moved inside the frame. */
   .hs-panel {
     flex: none;
     margin: 0;
+    /* Sized off the stage it is held in, not off the width of the
+       window. The wall is pinned to a screen and the card is the
+       thing you came to look at, so it is the card's *height* that
+       should decide how big it is — set from the width it drifted to
+       about half the screen and left the other half as air. Width is
+       derived back through the 4:3 crop, with a cap so a short, wide
+       window cannot push a single card past most of the row.
+       Measured against `100svh`, which is what `.hs-pin` above is set
+       to — not the capped `--screen-h`. Sized off the cap the card
+       came out short of the stage on any window narrower than it is
+       tall, which is most of them. */
+    width: min(78vw, calc(100svh * 0.62 * 4 / 3));
+
+    padding: 0.5rem;
+    border-radius: var(--hs-radius);
+    background-color: rgb(255 255 255 / 0.045);
+    border: 1px solid rgb(255 255 255 / 0.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
   }
-  .hs-panel--wide {
-    width: clamp(17rem, 40vw, 34rem);
-  }
-  .hs-panel--tall {
-    width: clamp(12rem, 24vw, 21rem);
+
+  /* Wider on a phone. The page is laid out at desktop width and
+     scaled down, so a card sized for a 1440 window arrives about a
+     seventh of the screen — a contact sheet rather than a wall. */
+  @media (pointer: coarse) {
+    .hs-panel {
+      width: 62vw;
+    }
   }
 
   .hs-frame {
     position: relative;
     overflow: hidden;
     background-color: var(--color-void);
-  }
-  .hs-panel--wide .hs-frame {
-    aspect-ratio: 16 / 10;
-  }
-  .hs-panel--tall .hs-frame {
-    aspect-ratio: 4 / 5;
+    /* Concentric with the rim: the outer radius less the padding, so
+       the two curves stay parallel instead of the inner one looking
+       tighter than it is. */
+    border-radius: calc(var(--hs-radius) - 0.5rem);
+    /* One crop for every shot. `--shot-ratio` is deliberately not
+       used any more — letting each file keep its own proportions is
+       what made the wall look like a pile of photographs rather than
+       a set. */
+    aspect-ratio: 4 / 3;
   }
 
   .hs-frame :global(.hs-img) {
@@ -120,12 +168,49 @@ const { items, class: className = "" } = Astro.props;
     object-position: var(--focus, 50% 50%);
   }
 
+  /* Sits on the picture rather than under it, which is where the
+     blur has something to work on — and it keeps every card exactly
+     the same height, since the caption no longer adds to it.
+
+     Masked rather than bordered, the same way the header's glass is.
+     A hard top edge draws a line across the photograph and tells you
+     where the panel stops; the mask makes the blur solid where the
+     type is and dissolve to nothing going up, so the picture comes
+     back gradually instead of at a line. The mask fades the fill
+     along with the blur, so there is one falloff rather than two
+     fighting each other.
+
+     It needs room to fade in: the top padding is the length of that
+     dissolve, not space around the type. */
   .hs-cap {
+    position: absolute;
+    inset: auto 0 0 0;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.2rem 0.7rem;
-    margin-top: 0.9rem;
+    padding: 2.4rem 0.9rem 0.75rem;
+
+    background-color: rgb(0 0 0 / 0.45);
+    /* Prefixed first, standard last — see the note in SiteHeader. */
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-mask-image: linear-gradient(
+      to top,
+      rgb(0 0 0) 0%,
+      rgb(0 0 0) 46%,
+      rgb(0 0 0 / 0.6) 68%,
+      rgb(0 0 0 / 0.22) 85%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to top,
+      rgb(0 0 0) 0%,
+      rgb(0 0 0) 46%,
+      rgb(0 0 0 / 0.6) 68%,
+      rgb(0 0 0 / 0.22) 85%,
+      transparent 100%
+    );
   }
   .hs-title {
     font-size: var(--text-h5);
@@ -157,6 +242,11 @@ const { items, class: className = "" } = Astro.props;
 
   /* ---------- The pinned version ----------
      Switched on only once the script has measured everything. */
+  /* The real viewport height, not the capped one: the script sizes
+     this section as `innerHeight + track travel` and reads its
+     progress off that, so a sticky child of any other height would
+     leave the wall out of step with the scrolling — and a short one
+     would strand the panels above a screenful of ground. */
   .hs[data-hs="on"] .hs-pin {
     position: sticky;
     top: 0;
@@ -172,12 +262,6 @@ const { items, class: className = "" } = Astro.props;
   /* On a phone the panels were floating in a full screen of black.
      Bigger frames in a shorter stage, so the wall fills the view. */
   @media (max-width: 767px) {
-    .hs-panel--wide {
-      width: 78vw;
-    }
-    .hs-panel--tall {
-      width: 56vw;
-    }
     .hs[data-hs="on"] .hs-pin {
       height: 74svh;
       min-height: 74svh;
@@ -212,8 +296,18 @@ const { items, class: className = "" } = Astro.props;
       section.style.height = "";
       const travel = track.scrollWidth - pin.clientWidth;
 
-      if (travel <= 0) {
-        /* Everything already fits: no pinning, no hijack. */
+      if (travel <= 0 || innerHeight > innerWidth) {
+        /* Everything already fits, or the window is portrait: no
+           pinning, no hijack.
+
+           Pinning holds a full screen still while the wall slides
+           across it, which only reads when the prints are most of
+           that screen. Laid out at desktop width on a phone the
+           window is more than twice as tall as it is wide and the
+           tallest print covers a seventh of it — a screenful of
+           ground with a small picture tracking through the middle.
+           The native swipeable track is the better answer there, and
+           it is already what no-JS and reduced motion get. */
         distance = 0;
         track.style.transform = "";
         return;

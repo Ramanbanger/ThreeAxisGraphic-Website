@@ -68,6 +68,7 @@ const {
   data-scrub-video
   data-src-sm={srcSm}
   data-src-lg={srcLg}
+  data-priority={priority ? "true" : undefined}
 >
   <div class="sv-stage">
     <Picture
@@ -93,7 +94,7 @@ const {
 
     {
       hint && (
-        <p class="sv-hint" aria-hidden="true">
+        <p class="sv-hint u-glass" aria-hidden="true">
           <span class="sv-hint-mark">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M8 3v10M4.5 9.5L8 13l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -152,15 +153,13 @@ const {
     gap: 0.45rem;
     padding: 0.4rem 0.75rem;
     border-radius: var(--radius-pill);
-    background: rgb(0 0 0 / 0.55);
-    border: 1px solid rgb(255 255 255 / 0.16);
+
     font-family: var(--font-display);
     font-size: var(--text-micro);
     font-weight: 600;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
     color: var(--color-ink);
-    backdrop-filter: blur(6px);
     transition: opacity 400ms var(--ease-out-soft);
   }
   /* Only ever shown once there is genuinely something to scrub. */
@@ -190,7 +189,6 @@ const {
     onScroll,
     onResize,
     clamp01,
-    travel,
     prefersReducedMotion,
     saveData,
   } from "../lib/scroll";
@@ -198,6 +196,18 @@ const {
   const SM_BREAKPOINT = 800;
   /* Below roughly half a frame, a seek is not worth the decode. */
   const MIN_STEP = 0.02;
+  /* Fraction of the panel's travel the clip is spread across. Set so
+     the last frame lands with only a sliver of the panel still above
+     the fold — the clip finishes as the section is leaving, not well
+     before it. */
+  const FINISH_AT = 0.92;
+  /* Pinned panels instead spend a fraction of the hold on the clip and
+     keep the rest as a beat on the finished frame, so the thing you
+     just built is on screen for a moment before the page moves on.
+     Small, because the clip already ends on a slow drift across the
+     finished vehicle — this only guarantees the very last frame is
+     not the one the release scrolls away. */
+  const PIN_HOLD_AT = 0.95;
 
   function setup(fig: HTMLElement) {
     const video = fig.querySelector<HTMLVideoElement>(".sv-video");
@@ -205,19 +215,60 @@ const {
     const srcLg = fig.dataset.srcLg;
     if (!video || !srcSm || !srcLg) return null;
 
+    /* A panel may be pinned: held still by its own stage while the
+       scroll goes into the clip rather than the page. The page says so
+       by wrapping it in a track with spare height and marking the part
+       that sticks; nothing is plumbed through props because the pin is
+       a fact about the layout, not about the video. */
+    const track = fig.closest<HTMLElement>("[data-scrub-track]");
+    const pin = track?.querySelector<HTMLElement>("[data-scrub-pin]") ?? null;
+
     /* Scroll-linked motion is still motion, and Data Saver is a direct
        request not to pull a decorative video. Either one and the
        poster is the whole component. */
     if (prefersReducedMotion() || saveData()) return null;
 
+
     let loaded = false;
     let duration = 0;
-    /* Progress the panel already had at the moment it first loaded, so
-       whatever is on screen at load maps to frame zero. */
-    let origin: number | null = null;
     /* The time we last asked the element for — not necessarily the
        time it actually reached. See `update`. */
     let wanted = -1;
+    let pinning = false;
+
+    /* A hold is only worth it if the stage doing the holding fills
+       the window. Holding it still means covering the screen with it
+       for the length of the hold, and whatever the stage does not
+       cover is ground — there is nothing else to put there once the
+       type is on the photograph.
+
+       In a landscape window a 16:9 stage very nearly is the screen,
+       so the hold costs nothing. Laid out at desktop width on a
+       portrait phone the window is getting on for four times the
+       height of the stage: a quarter of the screen would be picture
+       and the rest a field of black. Better to let the panel scroll
+       and scrub on its own travel — the picture is on screen the
+       whole way either way, and the section below follows it
+       immediately instead of a screenful of nothing.
+
+       Re-asked on resize, because rotating a phone moves it across
+       the line in either direction. */
+    const COVER_MIN = 0.6;
+
+    const armPin = () => {
+      if (!track || !pin) return;
+      const vh = innerHeight || document.documentElement.clientHeight;
+      const worthIt = vh > 0 && pin.offsetHeight >= vh * COVER_MIN;
+      if (worthIt === pinning) return;
+      pinning = worthIt;
+      /* The CSS waits on this flag: no flag, no track height and no
+         sticky, so the panel is an ordinary block again. */
+      if (worthIt) track.dataset.pinned = "true";
+      else delete track.dataset.pinned;
+      wanted = -1;
+    };
+
+    armPin();
 
     const load = () => {
       if (loaded) return;
@@ -257,11 +308,77 @@ const {
 
     const update = () => {
       if (!duration) return;
-      const p = travel(fig);
-      if (origin === null) origin = p < 0.95 ? p : 0;
+
+      if (pinning && track && pin) {
+        /* Pinned. Where the panel sits in the viewport says nothing
+           here — it is being held, so it does not move. Progress is
+           how far into the track's spare height the scroll has got,
+           which is the same thing as how far through the hold we are.
+
+           `travel` is the track's padding box minus the part that
+           sticks, which is precisely the distance sticky will let the
+           stage stay put for. Reading it every frame rather than
+           caching it means a rotation, a font swap or an svh change
+           on a phone's toolbar needs no invalidation. */
+        const tr = track.getBoundingClientRect();
+        const travel = tr.height - pin.offsetHeight;
+        /* Where the stage comes to rest, which is not always the top
+           of the window: on a phone the header keeps its own row and
+           the stage stops underneath it. Measuring from zero there
+           would have the clip a header's worth of scrolling ahead of
+           the picture for the whole hold. */
+        const rest = parseFloat(getComputedStyle(pin).top) || 0;
+        const held = travel > 0 ? clamp01((rest - tr.top) / travel) : 0;
+        seek(clamp01(held / PIN_HOLD_AT));
+        return;
+      }
+
+      const r = fig.getBoundingClientRect();
+      const vh = innerHeight || document.documentElement.clientHeight;
+      const span = vh + r.height;
+
+      /* How far the panel has travelled through the viewport now. */
+      const p = clamp01((vh - r.top) / span);
+
+      /* The same measure for a page sitting at the very top. `r.top +
+         scrollY` is the panel's position in the document, which does
+         not change as you scroll.
+
+         This zero point used to be captured once, on whichever frame
+         happened to run first — which made it depend on timing. Start
+         scrolling while the file is still downloading and the clip
+         anchored to wherever you had already reached, then sat on its
+         first frame until you scrolled back past that point. On a
+         slow connection that is most people. Derived from the
+         document, it is the same number however late it is asked
+         for. */
+      const origin = clamp01((vh - (r.top + scrollY)) / span);
+
       /* Re-span the remaining travel over the whole clip. */
-      const eased = origin >= 1 ? p : clamp01((p - origin) / (1 - origin));
-      const t = eased * duration;
+      let eased = origin >= 1 ? p : clamp01((p - origin) / (1 - origin));
+
+      /* A panel that begins on screen — the hero — has already spent
+         part of its travel before the reader arrives, so it has to
+         finish early or the closing frames play off the top where
+         nobody sees them.
+
+         A panel that scrolls in from below has its whole life in
+         view and should use all of it. Finishing early there leaves
+         the clip sitting on its last frame while the section is
+         still in front of you, which does not read as "finished" —
+         it reads as the video having stopped. */
+      eased = clamp01(eased / (origin > 0.05 ? FINISH_AT : 1));
+      seek(eased);
+    };
+
+    const seek = (eased: number) => {
+      /* Never ask for exactly `duration`. A paused element clamps
+         that request to the last decodable frame — a little short of
+         the number we asked for — so `wanted` and the element would
+         disagree forever and the drift check below would re-seek on
+         every single frame for the rest of the page. Aiming a hair
+         short lands on a real frame and settles. */
+      const t = eased * (duration - 0.05);
 
       /* `wanted` is what we last asked the element for. Skipping on
          that alone assumes every seek lands, and they do not: a
@@ -281,22 +398,32 @@ const {
       if (!drifted && Math.abs(t - wanted) < MIN_STEP) return;
 
       wanted = t;
-      if (eased > 0.01) fig.dataset.scrubbed = "true";
+      if (eased > 0.01) {
+        fig.dataset.scrubbed = "true";
+        if (track) track.dataset.scrubbed = "true";
+      }
       video.currentTime = t;
     };
 
-    /* Not requested at all until the panel is close to being seen. */
-    new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) load();
-      },
-      { rootMargin: "600px 0px" },
-    ).observe(fig);
+    if (fig.dataset.priority) {
+      /* Already on screen at load — waiting for an observer callback
+         only delays the first frame. */
+      load();
+    } else {
+      /* Not requested at all until the panel is close to being seen. */
+      new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) if (e.isIntersecting) load();
+        },
+        { rootMargin: "600px 0px" },
+      ).observe(fig);
+    }
 
-    /* A rotation changes both the viewport and the panel, so the
-       origin has to be taken again or every frame after it is off. */
+    /* A rotation changes the panel's size, so the last time we asked
+       for no longer describes anything. The mapping itself needs no
+       resetting — it is derived, not remembered. */
     onResize(() => {
-      origin = null;
+      armPin();
       wanted = -1;
       update();
     });

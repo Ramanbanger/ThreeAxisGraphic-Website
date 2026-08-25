@@ -22,6 +22,8 @@ interface Props {
   start?: number;
   sizes?: string;
   widths?: number[];
+  /* Fill the parent stage rather than holding an aspect ratio. */
+  fill?: boolean;
   class?: string;
 }
 
@@ -36,13 +38,14 @@ const {
   start = 52,
   sizes = "(min-width: 1152px) 1100px, 94vw",
   widths = [640, 900, 1200, 1600, 2200],
+  fill = false,
   class: className = "",
 } = Astro.props;
 
 const uid = `sqr-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
-<div class:list={["sqr", className]}>
+<div class:list={["sqr", fill && "sqr--fill", className]}>
   <input type="checkbox" id={`${uid}-toggle`} class="sqr-check peer sr-only" />
 
   <div class="sqr-wrap">
@@ -57,6 +60,7 @@ const uid = `sqr-${Math.random().toString(36).slice(2, 8)}`;
       start={start}
       sizes={sizes}
       widths={widths}
+      fill={fill}
     />
   </div>
 
@@ -77,6 +81,33 @@ const uid = `sqr-${Math.random().toString(36).slice(2, 8)}`;
     display: flex;
     justify-content: center;
     margin-top: 1rem;
+  }
+
+  /* Filling a stage means there is no room under the panel for the
+     toggle, so it sits on the picture instead. */
+  @media (min-width: 900px) {
+    .sqr--fill {
+      position: relative;
+      height: 100%;
+    }
+    .sqr--fill .sqr-wrap {
+      height: 100%;
+    }
+    .sqr--fill .sqr-toggle-row {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: clamp(1rem, 2.5vw, 2rem);
+      margin-top: 0;
+    }
+    /* Over the picture rather than under it, so it takes the same
+       glass as every other control that floats on a photograph. */
+    .sqr--fill .sqr-label {
+      background-color: rgb(0 0 0 / 0.3);
+      border-color: rgb(255 255 255 / 0.18);
+      -webkit-backdrop-filter: blur(14px) saturate(1.15);
+      backdrop-filter: blur(14px) saturate(1.15);
+    }
   }
 
   .sqr-label {
@@ -113,3 +144,31 @@ const uid = `sqr-${Math.random().toString(36).slice(2, 8)}`;
     display: none;
   }
 </style>
+
+<script>
+  /* The checkbox drives the wipe through CSS, which is what makes it
+     work with no JavaScript. But the slider sets `--x` as an *inline*
+     style the moment you drag, and an inline style beats a
+     stylesheet rule for good — so after one drag the label silently
+     stopped doing anything. Once JS is here, JS owns the value. */
+  document.querySelectorAll<HTMLElement>(".sqr").forEach((sqr) => {
+    const check = sqr.querySelector<HTMLInputElement>(".sqr-check");
+    const fig = sqr.querySelector<HTMLElement>("[data-wipe]");
+    const range = fig?.querySelector<HTMLInputElement>(".ws-range");
+    if (!check || !fig || !range) return;
+
+    check.addEventListener("change", () => {
+      const v = check.checked ? 100 : 0;
+      fig.style.setProperty("--x", `${v}%`);
+      range.value = String(v);
+    });
+
+    /* Dragging past either end is the same statement the label makes,
+       so keep the two in step rather than letting them disagree. */
+    range.addEventListener("input", () => {
+      const v = parseFloat(range.value);
+      if (v > 98) check.checked = true;
+      else if (v < 2) check.checked = false;
+    });
+  });
+</script>

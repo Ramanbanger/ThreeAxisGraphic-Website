@@ -13,6 +13,30 @@
    ============================================================ */
 
 @theme {
+  /* --- Shell ---------------------------------------------
+     The page gutter, and the widest the reading column is ever
+     allowed to get. Everything used to cap around 1312px, which
+     looked deliberate at 1440 and left a third of a 1920 screen as
+     dead margin. --- */
+  --shell-gutter: clamp(1.25rem, 4.5vw, 6.5rem);
+  --shell-max: 112rem;
+
+  /* --- A screenful ---------------------------------------
+     Stands in for `100svh` on anything sized to fill the window.
+
+     On a real desktop the two are the same number: 62.5vw is the
+     height of a 16:10 window, and every ordinary screen is wider
+     than that relative to its height, so the `svh` term wins. The
+     cap only bites when the layout viewport is far taller than it
+     is wide — which is precisely what a phone laying the page out
+     at desktop width produces: 1280 across and about 2770 down.
+     Left as `100svh`, every full-height section became a third of
+     a mile of black with a picture somewhere in it.
+
+     Clamped, a phone gets a 1280x800 window's proportions, which
+     is the shape the desktop layout was composed in. --- */
+  --screen-h: min(100svh, 62.5vw);
+
   /* --- Type families -------------------------------------
      Three, matching the reference's split of duties:
        serif   display and statements
@@ -69,33 +93,38 @@
 
   /* --- Display scale: serif, light, and large --------------
      The whole point of the layout. A statement is set at a size
-     that leaves no room for a second paragraph. */
-  --text-cinema: clamp(2.75rem, 8.2vw, 8rem);
+     that leaves no room for a second paragraph.
+
+     The ladder descends strictly — cinema > d1 > h1 > h2 — so the
+     hero stays the largest thing on the page. Shrink one step and
+     the ones under it have to come with it, or a section head ends
+     up shouting louder than the headline. */
+  --text-cinema: clamp(2.25rem, 5.6vw, 7rem);
   --text-cinema--line-height: 0.94;
   --text-cinema--letter-spacing: 0.012em;
   --text-cinema--font-weight: 300;
 
-  --text-script: clamp(2.25rem, 6.4vw, 6rem);
+  --text-script: clamp(1.55rem, 4.05vw, 4.5rem);
   --text-script--line-height: 1;
   --text-script--letter-spacing: 0;
   --text-script--font-weight: 400;
 
-  --text-d1: clamp(2.5rem, 6.5vw, 6rem);
+  --text-d1: clamp(2rem, 4.6vw, 5.75rem);
   --text-d1--line-height: 0.98;
   --text-d1--letter-spacing: 0.012em;
   --text-d1--font-weight: 300;
 
-  --text-h1: clamp(2rem, 5vw, 4.25rem);
+  --text-h1: clamp(1.75rem, 3.8vw, 4.75rem);
   --text-h1--line-height: 1.02;
   --text-h1--letter-spacing: 0.012em;
   --text-h1--font-weight: 300;
 
-  --text-h2: clamp(1.75rem, 4vw, 3.25rem);
+  --text-h2: clamp(1.5rem, 3.1vw, 3.75rem);
   --text-h2--line-height: 1.06;
   --text-h2--letter-spacing: 0.012em;
   --text-h2--font-weight: 300;
 
-  --text-h3: clamp(1.5rem, 3vw, 2.25rem);
+  --text-h3: clamp(1.375rem, 2.5vw, 2.5rem);
   --text-h3--line-height: 1.12;
   --text-h3--letter-spacing: 0.012em;
   --text-h3--font-weight: 300;
@@ -117,7 +146,7 @@
 
   /* A paragraph set as display: serif, caps, muted. This is how a
      long piece of copy earns a place on a page like this. */
-  --text-statement: clamp(1.25rem, 2.6vw, 2.5rem);
+  --text-statement: clamp(1.15rem, 2.4vw, 3.25rem);
   --text-statement--line-height: 1.24;
   --text-statement--letter-spacing: 0.02em;
   --text-statement--font-weight: 300;
@@ -271,6 +300,27 @@
     background-color: var(--color-paper-2);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-panel);
+  }
+
+  /* Chrome that floats on top of a photograph — a caption chip, a
+     control, a button on a full-bleed stage.
+
+     A thin fill and a blur rather than a solid bar: the picture stays
+     visible through it, which is the whole reason for putting the
+     control on the picture. The fill is not a tint for its own sake,
+     it is what makes an 11px label survive on a bright shot; the
+     header can do without one only because it is a large band with
+     shadowed type.
+
+     Prefixed first, standard last. The build deduplicates the pair
+     and keeps whichever comes second, and Firefox implements only the
+     unprefixed one — get the order wrong and the blur silently
+     disappears there. */
+  .u-glass {
+    background-color: rgb(0 0 0 / 0.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
+    border: 1px solid rgb(255 255 255 / 0.18);
   }
 
   /* Legibility for type sitting directly on a photograph, with no

@@ -8,9 +8,12 @@ import { Picture } from "astro:assets";
    that buys keyboard arrows, Home/End and screen-reader support for
    free, and the visible blade is just a skin over it.
 
-   Touch rule: on a phone only the handle drags, so a sideways swipe
-   anywhere else still scrolls the gallery it sits in. On a mouse you
-   can grab anywhere across the photo. */
+   Touch rule: `touch-action: pan-y` hands us the horizontal gesture
+   and leaves the vertical one to the page, so you can drag the wipe
+   anywhere on the photo with a thumb and still scroll past it. This
+   used to restrict touch to the 44px handle — a sensible rule when
+   the panel lived inside a swipeable gallery, and the reason the
+   whole thing felt dead on a phone once it did not. */
 
 interface Props {
   before: ImageMetadata;
@@ -30,6 +33,10 @@ interface Props {
   /* object-position for the cover crop. Both layers get the same
      value or the wipe stops registering. */
   focus?: string;
+  /* Fill the parent instead of holding an aspect ratio. Below the
+     two-column breakpoint the aspect comes back, because a stacked
+     panel has no height of its own to fill. */
+  fill?: boolean;
 }
 
 const {
@@ -46,12 +53,13 @@ const {
   priority = false,
   widths = [400, 600, 800, 1000, 1400],
   focus = "50% 50%",
+  fill = false,
 } = Astro.props;
 
 const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
 ---
 
-<figure class="ws" style={`--x-start:${start}%; --aspect:${aspect}; --focus:${focus}`} data-wipe>
+<figure class:list={["ws", fill && "ws--fill"]} style={`--x-start:${start}%; --aspect:${aspect}; --focus:${focus}`} data-wipe>
   <div class="ws-stage">
     <Picture
       src={before}
@@ -87,8 +95,8 @@ const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
       </span>
     </span>
 
-    <span class="ws-tag ws-tag--before" aria-hidden="true">Before</span>
-    <span class="ws-tag ws-tag--after" aria-hidden="true">After</span>
+    <span class="ws-tag u-glass ws-tag--before" aria-hidden="true">Before</span>
+    <span class="ws-tag u-glass ws-tag--after" aria-hidden="true">After</span>
 
     <label class="sr-only" for={uid}>
       {label ? `${label}: reveal the applied graphics` : "Reveal the applied graphics"}
@@ -131,8 +139,8 @@ const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
     aspect-ratio: var(--aspect);
     overflow: hidden;
     background-color: var(--color-void);
-    /* Sideways swipes belong to the gallery, not the wipe. */
-    touch-action: pan-x pan-y;
+    /* Vertical belongs to the page, horizontal belongs to the wipe. */
+    touch-action: pan-y;
   }
 
   .ws-stage :global(.ws-img) {
@@ -188,14 +196,12 @@ const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
     top: 0.6rem;
     padding: 0.25rem 0.6rem;
     border-radius: var(--radius-pill);
-    background: rgb(0 0 0 / 0.55);
     font-family: var(--font-display);
     font-size: var(--text-micro);
     font-weight: 600;
     letter-spacing: var(--tracking-micro);
     text-transform: uppercase;
     color: var(--color-ink-2);
-    backdrop-filter: blur(4px);
     pointer-events: none;
   }
   .ws-tag--before { right: 0.6rem; }
@@ -215,6 +221,16 @@ const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
   .ws-range:focus-visible ~ .ws-line .ws-grip {
     outline: 2px solid var(--color-ink);
     outline-offset: 3px;
+  }
+
+  @media (min-width: 900px) {
+    .ws--fill,
+    .ws--fill .ws-stage {
+      height: 100%;
+    }
+    .ws--fill .ws-stage {
+      aspect-ratio: auto;
+    }
   }
 
   .ws-cap {
@@ -268,7 +284,16 @@ const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
 
     const start = (e: PointerEvent, el: HTMLElement) => {
       dragging = true;
-      el.setPointerCapture(e.pointerId);
+      /* Capture is an optimisation — it keeps the drag alive when the
+         pointer leaves the panel. It is not a precondition, and it
+         throws if the pointer is already gone by the time the handler
+         runs. Letting that escape would skip the line below it and
+         the wipe would sit there doing nothing. */
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* No capture; the window-level pointerup still ends the drag. */
+      }
       set(fromClientX(e.clientX));
     };
 
@@ -281,18 +306,23 @@ const uid = `ws-${Math.random().toString(36).slice(2, 8)}`;
       if (dragging) set(fromClientX(e.clientX));
     });
 
-    /* Anywhere on the photo works for mouse and pen. Touch is left
-       alone so the gallery can still be swiped sideways. */
+    /* Anywhere on the photo, on every input type. preventDefault
+       matters as much as the handler does: without it a mouse drag
+       across an <img> starts a native image drag and the wipe stops
+       tracking halfway through the gesture. */
     stage.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "touch") return;
       if (e.target === grip || grip.contains(e.target as Node)) return;
+      e.preventDefault();
       start(e, stage);
     });
     stage.addEventListener("pointermove", (e) => {
-      if (dragging && e.pointerType !== "touch") set(fromClientX(e.clientX));
+      if (dragging) set(fromClientX(e.clientX));
     });
 
+    /* A drag that ends outside the window still has to end. */
     const end = () => (dragging = false);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
     grip.addEventListener("pointerup", end);
     grip.addEventListener("pointercancel", end);
     stage.addEventListener("pointerup", end);

@@ -29,11 +29,10 @@ import StickyCall from "../components/StickyCall.astro";
 import wipeBefore from "../assets/projects/rasoli-mobile-tire-box-truck/before.jpg";
 import wipeAfter from "../assets/projects/rasoli-mobile-tire-box-truck/after.jpg";
 
-import rasoliPoster from "../assets/story/rasoli-orbit-poster.jpg";
+import rasoliPoster from "../assets/story/rasoli-apply-poster.jpg";
 import jhPoster from "../assets/story/jh-dolly-poster.jpg";
 
 import vinylRolls from "../assets/story/vinyl-rolls.jpg";
-import plotter from "../assets/story/plotter.jpg";
 import installKit from "../assets/story/install-kit.jpg";
 
 import cTechBoxTruck from "../assets/story/c-tech-box-truck.jpg";
@@ -55,28 +54,36 @@ import vvSuv from "../assets/story/visionary-voices-suv.jpg";
 
 const TEL = site.tel;
 
-/* Every frame from the shoot, hung in one run. Widths alternate by
-   the shape of the shot so the wall has a rhythm rather than a
-   uniform stride — a detail crop earns a narrow panel, a whole
-   vehicle earns a wide one. */
+/* Section 07 builds its own stage rather than using Cinema, so the
+   parallax maths is repeated here: the frame is made proportionally
+   wider than the photograph, the photograph is hung taller than the
+   frame by the same amount, and the drift then eats into the ceiling
+   and the floor instead of the sides of the vehicle. */
+const OV_OVERSCAN = 6.5; // percent, above and below
+const OV_RATIO = (vvSuv.width / vvSuv.height) * (1 + (OV_OVERSCAN * 2) / 100);
+const OV_PAR_MAX = ((100 * OV_OVERSCAN) / (100 + 2 * OV_OVERSCAN)) * 0.92;
+
+/* Finished vehicles only. The section calls itself everything that
+   left the shop, so a photograph of our own plotter or a swatch book
+   would be claiming a tool as a job — those live on the pages that
+   are about them instead.
+
+   Widths alternate by the shape of the shot so the wall has a rhythm
+   rather than a uniform stride: a detail crop earns a narrow panel,
+   a whole vehicle earns a wide one. */
 const wall = [
   { src: rasoliStill, alt: "White cube van with a yellow printed wrap across the box advertising mobile tire services", caption: "Rasoli Mobile Tire", sub: "Cube van · Full printed box", size: "wide" as const },
   { src: ironHawkDoor, alt: "Printed eagle graphic and Iron Hawk lettering applied to the cab door of a white truck", caption: "Iron Hawk", sub: "Contour cut · Gold and blue", size: "tall" as const, focus: "55% 45%" },
   { src: cTechBoxTruck, alt: "Yellow and black printed wrap across the box of a white cube van for a home renovation contractor", caption: "C-Tech Builders", sub: "Cube van · Full printed box", size: "wide" as const },
   { src: vvDoor, alt: "Close view of white cut vinyl lettering and a web address decal on a black door", caption: "Visionary Voices", sub: "No print · Film colour only", size: "tall" as const, focus: "45% 50%" },
   { src: jhPickup, alt: "White crew-cab pickup carrying blue JH Contracting door decals, parked under a garage light", caption: "JH Contracting", sub: "F-150 · Cut vinyl doors", size: "wide" as const },
-  { src: plotter, alt: "A large-format plotter blade tracking a cut line through yellow vinyl on the roll", caption: "The cut", sub: "Plotter · Contour cut", size: "tall" as const, focus: "60% 50%" },
   { src: anyoVan, alt: "Navy minivan with white cut vinyl graphics and a youth programme wordmark along the sliding door", caption: "Opportunity Vends", sub: "Minivan · Partial wrap", size: "wide" as const },
-  { src: swatchFan, alt: "Fanned vinyl wrapping film colour swatch book showing the full colour range", caption: "The swatch book", sub: "Physical, in your hands", size: "tall" as const },
   { src: sinisterCivic, alt: "White sedan with a red splatter graphic running from the front bumper along the driver side", caption: "Sinister", sub: "Honda Civic · Custom side graphics", size: "wide" as const },
-  { src: ironHawkTruck, alt: "White box truck parked under the low ceiling of a garage, cab door carrying the Iron Hawk decal", caption: "Iron Hawk", sub: "Cab doors · Cut vinyl", size: "tall" as const },
   { src: cTech1, alt: "Driver side of a white box truck carrying a yellow C-Tech Builders wrap", caption: "One truck, four sides", sub: "01 — 04", size: "wide" as const },
   { src: cTech2, alt: "Rear three-quarter view of the same box truck, wrap continuing across the corner", caption: "One truck, four sides", sub: "02 — 04", size: "wide" as const },
   { src: cTech3, alt: "Passenger side of the same box truck with the matching yellow wrap panel", caption: "One truck, four sides", sub: "03 — 04", size: "wide" as const },
   { src: cTech4, alt: "Rear doors of the box truck with the services list and phone number", caption: "One truck, four sides", sub: "04 — 04", size: "wide" as const },
-  { src: vvSuv, alt: "Black compact SUV with white cut vinyl lettering and a circular logo along the front door", caption: "Visionary Voices", sub: "Compact SUV · Cut vinyl", size: "wide" as const },
-  { src: installKit, alt: "Squeegee, blade, masking tape, gloves and heat gun laid out on a cutting mat", caption: "The kit", sub: "Squeegee · blade · heat", size: "tall" as const },
-  { src: vinylRolls, alt: "A wall of vinyl film rolls standing side by side in blue, red, black, yellow, green, white and silver", caption: "The rack", sub: "Cast film · 128 colours", size: "wide" as const },
+  { src: ironHawkTruck, alt: "White box truck parked under the low ceiling of a garage, cab door carrying the Iron Hawk decal", caption: "Iron Hawk", sub: "Box truck · Cab door decals", size: "tall" as const },
 ];
 ---
 
@@ -87,77 +94,62 @@ const wall = [
   <main class="page">
     <!-- ============ 00 · Hero ============ -->
     <div class="hero">
+      <!-- Outside the track on purpose. The header is fixed, so where
+           it sits in the document does not decide where it paints —
+           but a sticky element is a stacking context, and anything
+           inside one cannot be raised above what comes after it
+           however high its z-index. Held in the pin, the header was
+           sealed into the hero's layer and every section below the
+           fold drew straight over the top of it. -->
       <SiteHeader tel={TEL} current="/" overlay />
 
-      <!-- The lockup sits low on purpose: the middle of this frame is
-           a lit yellow wrap, and the floor beneath it is the only part
-           of the shot that will hold white type without being dimmed
-           into uselessness. -->
-      <Cinema
-        height="screen"
-        place="bottom-center"
-        scrim="bottom"
-        dim={0.22}
-        bleed={false}
-      >
-        <ScrubVideo
-          slot="media"
-          fill
-          srcSm="/media/rasoli-orbit-854.mp4"
-          srcLg="/media/rasoli-orbit-1280.mp4"
-          poster={rasoliPoster}
-          alt="White cube van with a yellow printed wrap across the box advertising mobile tire services, turning slowly under studio light"
-          hint=""
-          focus="42% 50%"
-          priority
-          sizes="100vw"
-          widths={[900, 1300, 1800, 2400]}
-        />
+      <div class="hero-track" data-scrub-track>
+        <div class="hero-pin" data-scrub-pin>
+          <!-- The lockup sits low on purpose: the middle of this frame is
+               a lit yellow wrap, and the floor beneath it is the only part
+               of the shot that will hold white type without being dimmed
+               into uselessness. -->
+          <Cinema
+            height="screen"
+            place="bottom-center"
+            scrim="bottom"
+            dim={0.22}
+            bleed={false}
+          >
+            <ScrubVideo
+              slot="media"
+              fill
+              srcSm="/media/rasoli-apply-854.mp4"
+              srcLg="/media/rasoli-apply-1280.mp4"
+              poster={rasoliPoster}
+              alt="White cube van in a studio, its bare box panel filling with a yellow printed wrap for a mobile tire service as the vinyl is laid across it"
+              hint=""
+              focus="42% 50%"
+              priority
+              sizes="100vw"
+              widths={[900, 1300, 1800, 2400]}
+            />
 
-        <div class="hero-body">
-          <Lockup
-            as="h1"
-            size="cinema"
-            align="center"
-            script="We put your name"
-            caps="On the road"
-          />
-          <!-- Under the lockup rather than above it: this is the one
-               band of the frame the scrim reaches. -->
-          <p class="u-label hero-sub">
-            Cut vinyl · Printed wraps · Fleet lettering · Ottawa, Ontario
-          </p>
+            <div class="hero-body">
+              <Lockup
+                as="h1"
+                size="cinema"
+                align="center"
+                script="We put your name"
+                caps="On the road"
+              />
+            </div>
+          </Cinema>
+
+          <p class="hero-cue u-label" aria-hidden="true">Scroll</p>
         </div>
-      </Cinema>
-
-      <p class="hero-cue u-label" aria-hidden="true">Scroll</p>
+      </div>
     </div>
 
-    <!-- ============ 01 · Statement over the plotter ============ -->
-    <Cinema height="tall" place="left" scrim="left" dim={0.25} bleed={false} class="sec">
-      <StoryShot
-        slot="media"
-        fill
-        src={plotter}
-        alt="A large-format plotter blade tracking a cut line through yellow vinyl on the roll"
-        focus="60% 50%"
-        sizes="100vw"
-        widths={[900, 1300, 1800]}
-      />
-      <div class="hold">
-        <p class="u-statement">
-          Cut vinyl, printed wraps and fleet lettering. Drawn, printed,
-          weeded and applied under one roof in Ottawa.
-        </p>
-        <p class="u-label mt-8">In-house · Nothing farmed out</p>
-      </div>
-    </Cinema>
-
     <!-- ============ 02 · The collage ============ -->
-    <section class="sec sec--pad">
-      <div class="wrap">
+    <section class="sec band">
+      <div class="wrap band-head">
         <Lockup
-          eyebrow="Recent work"
           script="Every panel"
           caps="Accounted for"
           size="d1"
@@ -165,7 +157,7 @@ const wall = [
         />
       </div>
 
-      <div class="wrap wrap--loose mt-16 sm:mt-24">
+      <div class="band-media">
         <Collage
           items={[
             {
@@ -189,7 +181,15 @@ const wall = [
     </section>
 
     <!-- ============ 03 · Fleet, full bleed ============ -->
-    <Cinema height="tall" place="bottom-left" scrim="bottom" bleed={false} class="sec">
+    <Cinema
+      height="tall"
+      place="bottom-left"
+      scrim="bottom"
+      bleed={false}
+      ratio={`${anyoVan.width} / ${anyoVan.height}`}
+      parallax={1}
+      class="sec"
+    >
       <StoryShot
         slot="media"
         fill
@@ -206,15 +206,13 @@ const wall = [
           size="h1"
           align="left"
         />
-        <p class="u-label mt-7">Fleet · Same film, same placement, every unit</p>
       </div>
     </Cinema>
 
     <!-- ============ 03b · The wall, running sideways ============ -->
-    <section class="sec sec--pad sec--pad-b0">
-      <div class="wrap">
+    <section class="sec band">
+      <div class="wrap band-head band-head--only">
         <Lockup
-          eyebrow="The wall"
           script="Everything that"
           caps="Left the shop"
           size="d1"
@@ -226,35 +224,30 @@ const wall = [
     <HScroll items={wall} />
 
     <!-- ============ 04 · The squeegee ============ -->
-    <section class="sec sec--pad">
-      <div class="wrap">
-        <div class="sq">
-          <div class="sq-copy">
-            <Lockup
-              eyebrow="Try it"
-              script="The whole job,"
-              caps="In one pass"
-              size="h1"
-              align="left"
-            />
-            <p class="mt-8 max-w-sm text-body text-ink-3">
-              Drag the handle. Bare panel on one side of the edge, finished
-              graphics on the other — the whole job, in one pass.
-            </p>
-          </div>
+    <section class="sec band band--alt sq-sec">
+      <div class="sq">
+        <div class="sq-copy">
+          <Lockup
+            script="The whole job,"
+            caps="In one pass"
+            size="h1"
+            align="left"
+          />
+          <p class="u-label mt-7">Drag the handle</p>
+        </div>
 
-          <div class="sq-stage">
-            <SqueegeeReveal
-              before={wipeBefore}
-              after={wipeAfter}
-              beforeAlt="Bare white cube van box before the printed wrap was applied"
-              afterAlt="Yellow printed wrap on the box of a cube van listing mobile tire services"
-              aspect="4 / 5"
-              focus="50% 50%"
-              sizes="(min-width: 900px) 46vw, 92vw"
-              widths={[420, 640, 900, 1200]}
-            />
-          </div>
+        <div class="sq-stage">
+          <SqueegeeReveal
+            fill
+            before={wipeBefore}
+            after={wipeAfter}
+            beforeAlt="Bare white cube van box before the printed wrap was applied"
+            afterAlt="Yellow printed wrap on the box of a cube van listing mobile tire services"
+            aspect="4 / 5"
+            focus="50% 50%"
+            sizes="(min-width: 900px) 54vw, 100vw"
+            widths={[420, 640, 900, 1200, 1600]}
+          />
         </div>
       </div>
     </section>
@@ -279,12 +272,19 @@ const wall = [
           size="d1"
           align="center"
         />
-        <p class="u-label mt-7">JH Contracting · F-150 · Cut vinyl</p>
       </div>
     </Cinema>
 
     <!-- ============ 06 · Colour ============ -->
-    <Cinema height="tall" place="center" scrim="soft" dim={0.34} bleed={false} class="sec">
+    <Cinema
+      height="tall"
+      place="center"
+      scrim="soft"
+      dim={0.34}
+      bleed={false}
+      ratio={`${vinylRolls.width} / ${vinylRolls.height}`}
+      class="sec"
+    >
       <StoryShot
         slot="media"
         fill
@@ -296,7 +296,7 @@ const wall = [
       <div class="hold hold--centre">
         <Lockup script="A hundred and" caps="Twenty-eight colours" size="h1" />
         <div class="mt-10">
-          <Button href="/materials/" variant="primary">See the library</Button>
+          <Button href="/materials/" variant="glass">See the library</Button>
         </div>
       </div>
     </Cinema>
@@ -304,27 +304,41 @@ const wall = [
     <!-- ============ 07 · Statement overlapping the frame ============ -->
     <section class="sec ov">
       <div class="ov-type">
-        <p class="u-label">Finish</p>
-        <p class="ov-statement u-serif">
-          Laminated against UV and road salt, then post-heated into every
-          rivet, crease and handle recess.
-        </p>
+        <Lockup
+          class="ov-lockup"
+          script="Post-heated into"
+          caps="Every rivet"
+          size="d1"
+          align="left"
+        />
       </div>
 
-      <div class="ov-media">
+      <div
+        class="ov-media"
+        data-ov-parallax
+        data-par-max={OV_PAR_MAX.toFixed(3)}
+        style={`--ov-over:${OV_OVERSCAN}%`}
+      >
         <StoryShot
-          src={ironHawkTruck}
-          alt="White box truck parked under the low ceiling of a garage, cab door carrying the Iron Hawk decal"
-          aspect="4 / 5"
-          sizes="(min-width: 900px) 46vw, 78vw"
-          widths={[420, 640, 900, 1200]}
+          src={vvSuv}
+          alt="Black compact SUV with white cut vinyl lettering and a circular logo along the front door, parked in a garage"
+          aspect={String(OV_RATIO)}
+          sizes="(min-width: 900px) 56vw, 84vw"
+          widths={[420, 640, 900, 1200, 1600]}
         />
-        <p class="u-label ov-cap">Iron Hawk · Cab doors · Cut vinyl</p>
       </div>
     </section>
 
     <!-- ============ 08 · Personal ============ -->
-    <Cinema height="screen" place="bottom-left" scrim="bottom" bleed={false} class="sec">
+    <Cinema
+      height="screen"
+      place="bottom-left"
+      scrim="bottom"
+      bleed={false}
+      ratio={`${sinisterCivic.width} / ${sinisterCivic.height}`}
+      parallax={1}
+      class="sec"
+    >
       <StoryShot
         slot="media"
         fill
@@ -341,22 +355,20 @@ const wall = [
           size="d1"
           align="left"
         />
-        <p class="u-label mt-7">Sinister · Honda Civic · Custom side graphics</p>
       </div>
     </Cinema>
 
     <!-- ============ 09 · The index ============ -->
-    <section class="sec sec--pad">
-      <div class="wrap">
-        <p class="u-label">The rest of it</p>
-        <div class="mt-12 sm:mt-16">
+    <section class="sec band band--alt">
+      <div class="wrap band-head">
+        <div class="mt-10 sm:mt-12">
           <IndexRows
             items={[
               {
                 href: "/services/",
                 n: "01",
                 title: "Services",
-                line: "Decals, rear window graphics, partial wraps and full printed wraps — what separates them, and what each one is not for.",
+                line: "Which one your vehicle needs.",
                 image: jhPickup,
                 alt: "",
               },
@@ -364,7 +376,7 @@ const wall = [
                 href: "/materials/",
                 n: "02",
                 title: "Colour & materials",
-                line: "The full colour library off the current cast-film chart, plus the laminates, perf and supply we buy.",
+                line: "128 colours, and what we cut them from.",
                 image: swatchFan,
                 alt: "",
               },
@@ -372,7 +384,7 @@ const wall = [
                 href: "/work/",
                 n: "03",
                 title: "Work",
-                line: "Every vehicle that left the shop, with the spec behind each job.",
+                line: "The full gallery, with the spec behind each job.",
                 image: cTech2,
                 alt: "",
               },
@@ -388,6 +400,8 @@ const wall = [
       place="center"
       scrim="soft"
       bleed={false}
+      ratio={`${installKit.width} / ${installKit.height}`}
+      parallax={1}
       class="sec"
       id="contact"
     >
@@ -401,18 +415,13 @@ const wall = [
       />
       <div class="hold hold--centre">
         <Lockup
-          eyebrow="Get a quote"
           script="Send us the"
           caps="Vehicle"
           size="h1"
         />
-        <p class="mx-auto mt-8 max-w-md text-body text-ink-2">
-          Year, make and model, the panels you want covered, and your logo in
-          any format you have. A photo of the van works.
-        </p>
         <div class="mt-10 flex flex-wrap justify-center gap-3">
           <Button href={`tel:${TEL}`} variant="accent">Call the shop</Button>
-          <Button href={`mailto:${site.email}`} variant="inverse">Email us</Button>
+          <Button href={`mailto:${site.email}`} variant="glass">Email us</Button>
         </div>
       </div>
     </Cinema>
@@ -420,23 +429,6 @@ const wall = [
     <!-- ============ 11 · Where we are ============ -->
     <MapPanel />
 
-    <!-- ============ Footer ============ -->
-    <footer class="sec sec--pad ft-sec">
-      <div class="wrap ft">
-        <p class="u-label">Three Axis Graphics · Vehicle graphics · Ottawa, ON</p>
-        <p class="ft-tel">
-          <a href={`tel:${site.tel}`}>{site.telDisplay}</a>
-          <span class="text-ink-4"> · </span>
-          <a href={`tel:${site.telAlt}`}>{site.telAltDisplay}</a>
-        </p>
-        <nav class="ft-nav" aria-label="Footer">
-          <a href="/work/">Work</a>
-          <a href="/services/">Services</a>
-          <a href="/materials/">Materials</a>
-          <a href="/contact/">Contact</a>
-        </nav>
-      </div>
-    </footer>
   </main>
 
   <StickyCall tel={TEL} />
@@ -452,16 +444,77 @@ const wall = [
 
   .hero {
     position: relative;
+    /* How far you scroll while the stage is held. 141 frames over
+       roughly a viewport and a third is about eight pixels a frame,
+       which scrubs smoothly without the hold outstaying its welcome. */
+    --hero-pin-travel: calc(var(--screen-h) * 1.3);
+    /* Where the held stage comes to rest. Zero on a desktop overlay,
+       where the header is meant to be on the picture. */
+    --hero-pin-top: 0px;
+  }
+
+  /* A phone does not overlay: the header keeps its row and the picture
+     starts underneath it. Held at zero the stage would climb under the
+     bar the moment the hold began and lose its top edge to it, so the
+     stage stops where the picture already sits. */
+  @media (max-width: 767px) {
+    .hero {
+      --hero-pin-top: var(--sh-h, 0px);
+    }
+  }
+
+  /* --- The hold ---------------------------------------------------
+     The clip is a wrap being laid onto a bare panel, and the payoff is
+     the last frame. A hero that scrolls normally spends most of the
+     clip leaving: by the time the graphic is finished, the panel it is
+     on is above the fold and nobody has seen it. So while the clip
+     runs, the stage stays where it is and the scroll goes into the
+     video instead of the page. It is let go once the last frame lands.
+
+     The travel is an empty block after the stage rather than padding
+     on the track, and it has to be: a sticky box is held inside its
+     containing block's *content* box, which padding is by definition
+     outside of. Padded, the track measured taller and the stage never
+     moved from where it started — zero slack to stick in, no error,
+     just a hero that scrolls like any other. In flow it is real
+     height, so the stage has somewhere to stay put.
+
+     It also keeps the scrub honest: the hold is the track's height
+     less the part that sticks, which is the same subtraction the
+     scrub does, so the clip cannot finish early or late whatever this
+     number is set to.
+
+     Nothing here applies until ScrubVideo says it is genuinely going
+     to scrub. With no JS, under reduced motion, or on Data Saver the
+     video is never requested, and holding the page still in front of a
+     poster would be a screenful of scrolling past a photograph that
+     never changes. */
+  .hero-track[data-pinned="true"]::after {
+    content: "";
+    display: block;
+    height: var(--hero-pin-travel);
+  }
+
+  .hero-pin {
+    position: relative;
+  }
+
+  /* Nothing else changes: the stage keeps its own height and stays
+     flush to the top of the window, so the header still floats on the
+     picture and the picture still starts at the top of the screen.
+     Giving the held stage a full viewport to sit in and centring it
+     there looks tidier on a short window, but it drops the photograph
+     down the page and leaves the header stranded on a black bar —
+     which is the one thing overlay mode exists to avoid. Any ground
+     left over goes below the picture, where the page already ends. */
+  .hero-track[data-pinned="true"] .hero-pin {
+    position: sticky;
+    top: var(--hero-pin-top);
   }
 
   .hero-body {
-    width: min(100%, 62rem);
+    width: min(100%, 82rem);
     text-align: center;
-  }
-
-  .hero-sub {
-    margin-top: clamp(1.5rem, 3vw, 2.25rem);
-    color: var(--color-ink-2);
   }
 
   .hero-cue {
@@ -503,151 +556,189 @@ const wall = [
     }
   }
 
-  /* Sections butt straight up against each other — a full-bleed
-     photograph needs no air above it. Only the padded ones get any. */
-  .sec--pad {
-    padding-block: clamp(4.5rem, 11vw, 11rem);
+  /* It asked for one thing and got it. Leaving it up through the whole
+     hold would read as the page still waiting on you. */
+  .hero-track[data-scrubbed="true"] .hero-cue {
+    opacity: 0;
+    animation: none;
+    transition: opacity 500ms var(--ease-out-soft);
   }
-  /* The gallery below supplies its own air. */
-  .sec--pad-b0 {
-    padding-bottom: 0;
+
+  /* Sections butt straight up against each other. Nothing on this
+     page floats in a field of black waiting for the next thing —
+     a full-bleed photograph needs no air above it, and the text
+     bands that sit between them carry their own ground instead of a
+     gap.
+
+     Two near-black tones alternate down the page. It is the only
+     structure a monochrome layout gets, and without it the type
+     bands read as holes rather than as sections. */
+  .band {
+    background-color: var(--color-paper);
+  }
+  .band--alt {
+    background-color: var(--color-paper-2);
+  }
+
+  /* Just enough to hold a lockup, and nothing under it — whatever
+     comes next starts against the picture. */
+  .band-head {
+    padding-block: clamp(2.5rem, 5.5vw, 6rem) clamp(1.75rem, 3.5vw, 3.5rem);
+  }
+  .band-head--only {
+    padding-bottom: clamp(2.5rem, 5.5vw, 5rem);
+  }
+  .band--alt .band-head {
+    padding-block: clamp(3rem, 6vw, 6rem);
+  }
+
+  /* Edge to edge, and flush at the bottom so the next section butts
+     against the photographs rather than against a margin. */
+  .band-media {
+    width: 100%;
   }
 
   .wrap {
-    width: min(100%, 82rem);
+    width: min(100%, var(--shell-max));
     margin-inline: auto;
-    padding-inline: clamp(1.25rem, 5vw, 5rem);
-  }
-  /* Wider gutter allowance so the collage has room to run past it. */
-  .wrap--loose {
-    width: min(100%, 90rem);
-    overflow-x: clip;
+    padding-inline: var(--shell-gutter);
   }
 
   /* The text that sits on a photograph. */
   .hold {
-    width: min(100%, 46rem);
+    width: min(100%, 62rem);
   }
   .hold--wide {
-    width: min(100%, 58rem);
+    width: min(100%, 74rem);
   }
   .hold--centre {
-    width: min(100%, 54rem);
+    width: min(100%, 70rem);
     margin-inline: auto;
     text-align: center;
   }
 
-  /* --- 04 · squeegee --- */
+  /* --- 04 · squeegee ---
+     The panel runs the full height of the section and hard into its
+     right edge. It used to sit in the middle of a tall band with
+     black above and below it, which is the empty space this layout
+     is meant to have got rid of. */
+  .sq-sec {
+    padding: 0;
+  }
   .sq {
     display: grid;
-    gap: clamp(2.5rem, 6vw, 5rem);
-    align-items: center;
   }
+  .sq-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(2.5rem, 6vw, 6rem) var(--shell-gutter);
+  }
+  .sq-stage {
+    position: relative;
+    min-height: calc(var(--screen-h) * 0.78);
+  }
+
   @media (min-width: 900px) {
     .sq {
-      grid-template-columns: 0.85fr 1fr;
+      grid-template-columns: 0.82fr 1.18fr;
+      align-items: stretch;
+      min-height: calc(var(--screen-h) * 0.92);
+    }
+    .sq-stage {
+      min-height: 0;
     }
   }
 
   /* --- 07 · type crossing the frame ---------------------------
-     The statement starts hard against the left edge of the screen
-     and runs *over* the photograph, which sits low and right. The
-     overlap is the point: it is what stops the two halves reading
-     as a caption beside a picture with a gutter between them. --- */
+     The lockup starts hard against the left edge of the screen and
+     runs *over* the photograph, which is hard against the right. The
+     overlap is the point: it is what stops the two halves reading as
+     a caption beside a picture with a gutter between them. --- */
   .ov {
     position: relative;
-    padding-block: clamp(4rem, 9vw, 9rem);
+    background-color: var(--color-paper);
+    padding-top: clamp(3rem, 6vw, 6rem);
   }
 
   .ov-type {
     position: relative;
     z-index: 2;
-    width: min(100%, 58rem);
-    padding-inline: clamp(1.25rem, 5vw, 5rem);
+    width: min(100%, 76rem);
+    padding-inline: var(--shell-gutter);
   }
 
-  .ov-statement {
-    margin-top: clamp(1.5rem, 3vw, 2.5rem);
-    font-size: clamp(1.6rem, 4.6vw, 4rem);
-    line-height: 1.08;
-    color: var(--color-ink-2);
-    text-wrap: pretty;
+  /* The frame behind it is a dark garage shot, but the lines that
+     cross it still need a floor to sit on. */
+  .ov-lockup :global(.lk-caps),
+  .ov-lockup :global(.lk-script) {
+    text-shadow: 0 2px 24px rgb(0 0 0 / 0.75);
   }
 
+  /* Hard against the right edge of the screen. Nothing on this page
+     sits inside a container with air around it. */
   .ov-media {
     position: relative;
     z-index: 1;
-    width: min(78%, 30rem);
+    width: 84%;
     margin-top: clamp(-2rem, -3vw, -1rem);
     margin-left: auto;
-    /* Off the right edge of the screen, like the collage. */
-    margin-right: calc(clamp(1.25rem, 5vw, 5rem) * -1);
-  }
-
-  .ov-cap {
-    margin-top: 1rem;
-    /* The frame above it runs off the right edge on purpose; the
-       caption must not go with it. */
-    padding-right: calc(clamp(1.25rem, 5vw, 5rem) + 0.5rem);
+    margin-right: 0;
   }
 
   @media (min-width: 900px) {
-    .ov-media {
-      width: min(46%, 34rem);
-      /* Pulled up so the statement's last lines cross the top of
-         the frame rather than clearing it. */
-      margin-top: clamp(-9rem, -11vw, -5rem);
-      margin-right: clamp(2rem, 6vw, 7rem);
+    /* The photograph sets the height of the section on its own, and
+       the lockup is lifted out of the flow and centred against it —
+       level with the middle of the frame rather than sitting on top
+       of it with black underneath. */
+    .ov {
+      padding-top: 0;
     }
-    .ov-statement {
-      /* Deliberately wide enough that the last lines run past the
-         left edge of the frame instead of stopping politely short
-         of it. The overlap is the composition. */
-      width: min(100%, 52rem);
-      /* The frame behind it is a dark garage shot, but the crossing
-         lines still need a floor to sit on. */
-      text-shadow: 0 2px 24px rgb(0 0 0 / 0.75);
+
+    .ov-type {
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .ov-media {
+      /* Wide enough that its left edge falls behind the caps line.
+         The frame here is landscape now, so at the old 56% it cleared
+         the type entirely and the two halves went back to being a
+         caption beside a picture. */
+      width: 72%;
+      margin-top: 0;
+    }
+
+    /* Deliberately wide enough that the caps line runs past the left
+       edge of the frame instead of stopping politely short of it.
+       The overlap is the composition. */
+    .ov-lockup {
+      width: min(100%, 68rem);
     }
   }
 
-  /* --- footer --- */
-  .ft-sec {
-    background-color: var(--color-paper);
-  }
-  .ft {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem 2rem;
-    border-top: 1px solid var(--color-line);
-    padding-top: clamp(2rem, 4vw, 3rem);
-  }
-  .ft-tel {
-    font-family: var(--font-display);
-    font-size: var(--text-micro);
-    font-weight: 600;
-    letter-spacing: var(--tracking-micro);
-    text-transform: uppercase;
-    color: var(--color-ink-2);
-  }
-  .ft-tel a:hover {
-    color: var(--color-lime);
-  }
-  .ft-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-  }
-  .ft-nav a {
-    font-family: var(--font-display);
-    font-size: var(--text-micro);
-    font-weight: 600;
-    letter-spacing: var(--tracking-micro);
-    text-transform: uppercase;
-    color: var(--color-ink-4);
-  }
-  .ft-nav a:hover {
-    color: var(--color-ink);
-  }
 </style>
+
+<script>
+  import { onScroll, travel, prefersReducedMotion } from "../lib/scroll";
+
+  if (!prefersReducedMotion()) {
+    const frames = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-ov-parallax]"),
+    );
+    if (frames.length) {
+      onScroll(() => {
+        for (const el of frames) {
+          const max = parseFloat(el.dataset.parMax || "0");
+          /* Measured against the section, not the frame, so the drift
+             is in step with the type it crosses. */
+          const p = travel(el.closest(".ov") ?? el);
+          el.style.setProperty("--ov-par", `${((p - 0.5) * 2 * max).toFixed(3)}%`);
+        }
+      });
+    }
+  }
+</script>
