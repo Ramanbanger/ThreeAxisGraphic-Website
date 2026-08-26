@@ -149,7 +149,7 @@ const wall = [
 
     <!-- ============ 02 · The collage ============ -->
     <section class="sec band">
-      <div class="wrap band-head">
+      <div class="wrap band-head band-head--chrome">
         <Lockup
           script="Every panel"
           caps="Accounted for"
@@ -474,6 +474,68 @@ const wall = [
       gap: 1.5rem;
     }
   }
+
+  /* --- Section 02, cut from chrome -----------------------------
+     The same trick as a chrome decal on a panel: a metallic gradient
+     that reads as a horizon — light above, dark below, a hard bright
+     line across the middle where the two meet — with a black keyline
+     so it holds its shape against whatever is behind it.
+
+     Three things about how it is built, each of which is the second
+     attempt.
+
+     The fill is the element's own background clipped to the glyphs,
+     so the text colour has to go transparent: the letters become a
+     window onto the gradient rather than being painted in a colour.
+
+     It is applied to the individual characters, not to the line. The
+     reveal splits a lockup down to one span per letter, and a
+     background clipped to the text of the parent has nothing to clip
+     to once the glyphs live in children. Per character the gradient
+     box is the same height for every letter on the line, so the
+     horizon still runs straight across the word. The line-level rule
+     stays for the case where the reveal never runs — no script, or
+     reduced motion.
+
+     The keyline is a stroke and cannot be a shadow. A background
+     clipped to text is painted as a background, which means before
+     the text — so `text-shadow`, which paints after, lands on top of
+     the chrome and buries it. Offset copies of the glyph in black
+     covered the letters almost completely: the first attempt looked
+     like the text had simply gone dark. A stroke follows the outline
+     and leaves the middle alone.
+
+     The drop shadow is a filter rather than a text-shadow for the
+     same reason: a filter applies to the finished result. */
+  .band-head--chrome :global(.lk-caps),
+  .band-head--chrome :global(.lk-caps .rv-char) {
+    background-image: linear-gradient(
+      180deg,
+      #f7f9fb 0%,
+      #cbd3da 19%,
+      #7f888f 39%,
+      #ffffff 50%,
+      #5e676e 51.5%,
+      #99a2a9 63%,
+      #e9eef2 81%,
+      #aeb6bd 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: 2px #07080a;
+    paint-order: stroke fill;
+  }
+
+  .band-head--chrome :global(.lk-caps) {
+    filter: drop-shadow(0 6px 16px rgb(0 0 0 / 0.6));
+  }
+
+  /* The script line keeps its own treatment. Pinyon is a hairline
+     face — a 2px keyline is wider than most of its strokes, so the
+     chrome closes up and the whole word turns into a black smudge.
+     The caps carry the effect; the script stays a script. */
 
   /* This one was shot in a dim underground garage and comes off the
      phone about a stop and a half under everything around it. Lifted
