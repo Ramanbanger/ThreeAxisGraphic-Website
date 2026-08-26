@@ -497,16 +497,20 @@ const wall = [
      stays for the case where the reveal never runs — no script, or
      reduced motion.
 
-     The keyline is a stroke and cannot be a shadow. A background
-     clipped to text is painted as a background, which means before
-     the text — so `text-shadow`, which paints after, lands on top of
-     the chrome and buries it. Offset copies of the glyph in black
-     covered the letters almost completely: the first attempt looked
-     like the text had simply gone dark. A stroke follows the outline
-     and leaves the middle alone.
+     There is no keyline. A black outline is what a decal needs on a
+     painted panel, where it has to hold its shape against whatever
+     colour the vehicle is — here the ground is already near-black, so
+     it was drawing an outline against the thing it was meant to
+     separate from. It also cost the letterform: with the fill coming
+     from a clipped background, a centred stroke reads inside the
+     glyph as well as outside, so the chrome closed up and the serif
+     went thin.
 
-     The drop shadow is a filter rather than a text-shadow for the
-     same reason: a filter applies to the finished result. */
+     Whatever separation is wanted comes from the drop shadow, and
+     that is a filter rather than a `text-shadow` deliberately: a
+     background clipped to text paints as a background, before the
+     text, so a text-shadow lands on top of the chrome and buries it.
+     A filter applies to the finished result instead. */
   .band-head--chrome :global(.lk-caps),
   .band-head--chrome :global(.lk-caps .rv-char) {
     background-image: linear-gradient(
@@ -524,8 +528,6 @@ const wall = [
     background-clip: text;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    -webkit-text-stroke: 2px #07080a;
-    paint-order: stroke fill;
   }
 
   .band-head--chrome :global(.lk-caps) {
