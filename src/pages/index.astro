@@ -524,6 +524,17 @@ const wall = [
       #e9eef2 81%,
       #aeb6bd 100%
     );
+    /* Three times the height of the letter, so there is gradient
+       above and below the part you can see. Sliding the window down
+       it walks the bright horizon through the glyphs — the highlight
+       travels rather than the letter changing colour, which is what
+       light moving across a curved metal surface actually does.
+
+       `--shine` is set from the scroll position; the fallback keeps
+       the horizon mid-letter for anything that never sets it, which
+       is where it sat before this was animated at all. */
+    background-size: 100% 300%;
+    background-position: 50% var(--shine, 50%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -849,6 +860,43 @@ const wall = [
           el.style.setProperty("--ov-par", `${((p - 0.5) * 2 * max).toFixed(3)}%`);
         }
       });
+    }
+
+    /* --- The shine ------------------------------------------------
+       Walk the chrome's horizon through the letters as the section
+       crosses the viewport, so the highlight travels the way light
+       travels over a curved metal surface — the letters do not change
+       colour, the reflection moves across them.
+
+       `--shine` is set on the line and inherited by every character,
+       so all of them catch the light together and the word reads as
+       one sheet rather than a row of separately lit letters.
+
+       Everywhere, not just on a phone: a mouse scrolls past this the
+       same as a thumb does. Under reduced motion nothing runs and the
+       fallback in the stylesheet holds the horizon still — a moving
+       specular highlight is exactly the kind of unrequested motion
+       that setting exists to stop. */
+    const chrome = document.querySelector<HTMLElement>(".band-head--chrome");
+    if (chrome) {
+      const shine = () => {
+        const r = chrome.getBoundingClientRect();
+        /* Measured against a capped screen height rather than the real
+           one, for the same reason `--screen-h` exists in the
+           stylesheet: laid out at desktop width, a phone's viewport is
+           around 2770 tall, so this heading is already three quarters
+           of the way through its travel the moment the page loads and
+           only the last of the sweep is ever seen. Capped, the light
+           crosses the letters once, fully, on any screen — and on a
+           landscape window the cap is the window, so nothing changes
+           there. */
+        const vh = innerHeight || document.documentElement.clientHeight;
+        const ref = Math.min(vh, innerWidth * 0.625);
+        const p = Math.max(0, Math.min(1, (ref - r.top) / (ref + r.height)));
+        chrome.style.setProperty("--shine", `${(p * 100).toFixed(1)}%`);
+      };
+      onScroll(shine);
+      shine();
     }
   }
 </script>
