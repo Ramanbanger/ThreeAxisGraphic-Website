@@ -45,6 +45,10 @@ interface Props {
      flicks and lets go, so the clip lurches and stops rather than
      turning. Left off, the panel scrubs everywhere. */
   loopOnTouch?: boolean;
+  /* The cut to play when looping, if there is one. A scrubbed file and
+     a played file want opposite encodes — see the note in the script —
+     so the two are separate files rather than one compromise. */
+  loopSrc?: string;
   priority?: boolean;
   sizes?: string;
   widths?: number[];
@@ -61,6 +65,7 @@ const {
   focus = "50% 50%",
   fill = false,
   loopOnTouch = false,
+  loopSrc,
   priority = false,
   sizes = "(min-width: 1152px) 1100px, 94vw",
   widths = [640, 900, 1200, 1600],
@@ -76,6 +81,7 @@ const {
   data-src-lg={srcLg}
   data-priority={priority ? "true" : undefined}
   data-loop-on-touch={loopOnTouch ? "true" : undefined}
+  data-loop-src={loopSrc}
 >
   <div class="sv-stage">
     <Picture
@@ -255,11 +261,26 @@ const {
       fig.dataset.loopOnTouch === "true" &&
       matchMedia("(pointer: coarse)").matches
     ) {
-      /* The small cut, always. Layout width says 1280 on a phone, so
-         the usual pick would pull the large file — 1.6MB, autoplaying,
-         quite possibly over mobile data, to fill a stage a few hundred
-         real pixels wide. */
-      video.src = srcSm;
+      /* A different file from the scrubbed one, and it has to be.
+         The scrub cut is 20fps with a keyframe every five frames:
+         frame rate barely matters when you are dragging the position
+         yourself, and dense keyframes are what make an arbitrary seek
+         cheap. Played straight through, that same file is visibly
+         steppy — 20fps is a slideshow next to anything else on a
+         phone — and all those keyframes are bytes spent on a seek
+         that never happens.
+
+         The loop cut is the opposite: 48fps with motion-interpolated
+         frames for smoothness, and ordinary keyframes, because it is
+         only ever played forward.
+
+         It also has the return leg baked into the file — forward, then
+         the same frames reversed, minus the duplicated frame at each
+         end so the turn does not stutter. That is why there is no
+         hand-driven rewind here any more: seeking backwards a frame at
+         a time was the roughest part of the whole thing, and a video
+         that already contains its own reverse just loops. */
+      video.src = fig.dataset.loopSrc || srcSm;
       video.preload = "auto";
       video.loop = true;
       video.muted = true;
@@ -294,6 +315,20 @@ const {
         },
         { once: true },
       );
+
+      /* Stopped while it is off screen. Decoding a clip nobody is
+         looking at is a battery cost with nothing on the other side
+         of it. */
+      new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) video.play().catch(() => {});
+            else video.pause();
+          }
+        },
+        { threshold: 0.05 },
+      ).observe(fig);
+
       video.load();
 
       /* No scroll listener and no pin: nothing here is tied to the

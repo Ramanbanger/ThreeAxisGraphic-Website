@@ -119,6 +119,7 @@ const wall = [
               slot="media"
               fill
               srcSm="/media/rasoli-apply-854.mp4"
+              loopSrc="/media/rasoli-apply-loop-854.mp4"
               srcLg="/media/rasoli-apply-1280.mp4"
               poster={rasoliPoster}
               alt="White cube van in a studio, its bare box panel filling with a yellow printed wrap for a mobile tire service as the vinyl is laid across it"
@@ -188,7 +189,7 @@ const wall = [
       bleed={false}
       ratio={`${anyoVan.width} / ${anyoVan.height}`}
       parallax={1}
-      class="sec"
+      class="sec sec--lift"
     >
       <StoryShot
         slot="media"
@@ -472,6 +473,19 @@ const wall = [
     .contact-actions {
       gap: 1.5rem;
     }
+  }
+
+  /* This one was shot in a dim underground garage and comes off the
+     phone about a stop and a half under everything around it. Lifted
+     here rather than in the file so the original is left alone and the
+     amount is a number you can move; `brightness()` is a straight
+     multiply, the same operation the shot needed in the first place.
+
+     On the media only — the pool of black under the lockup is a
+     sibling layer and is not touched, so the type keeps its contrast
+     while the photograph comes up. */
+  .sec--lift :global(.cin-media) {
+    filter: brightness(1.5);
   }
 
   .hero {
