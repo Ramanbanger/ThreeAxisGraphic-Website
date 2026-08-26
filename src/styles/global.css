@@ -374,13 +374,24 @@
 
   /* Legibility for type sitting directly on a photograph, with no
      box around it. Weighted to whichever corner the type is in. */
+  /* Weighted to the bottom, where the type is, and clearing to
+     nothing at the top.
+
+     It used to floor at 30% black up there, which is a third of a
+     stop taken off the whole upper half of every full-bleed
+     photograph on the site — the lit wall behind a van, the sky, the
+     ceiling of the bay. On a phone it never showed, because the scrim
+     is switched off below 900px where the type sits under the picture
+     rather than on it. On a monitor it read as though the screen
+     brightness had been turned down. Nothing needs darkening up
+     there: no type sits above the midpoint of these frames. */
   .u-scrim {
     background: linear-gradient(
       to top,
       rgb(0 0 0 / 0.82) 0%,
       rgb(0 0 0 / 0.55) 28%,
-      rgb(0 0 0 / 0.12) 58%,
-      rgb(0 0 0 / 0.3) 100%
+      rgb(0 0 0 / 0.1) 62%,
+      rgb(0 0 0 / 0) 100%
     );
   }
   .u-scrim-left {
@@ -393,12 +404,16 @@
       rgb(0 0 0 / 0) 100%
     );
   }
+  /* A vignette for type that sits in the middle of a frame. Eased
+     back from 0.72 at the corners: at that weight it was less a
+     vignette than a hole punched in the photograph, and the sections
+     using it also carry a flat dim, so the corners were paying twice. */
   .u-scrim-soft {
     background: radial-gradient(
       120% 90% at 50% 60%,
       rgb(0 0 0 / 0) 0%,
-      rgb(0 0 0 / 0.35) 55%,
-      rgb(0 0 0 / 0.72) 100%
+      rgb(0 0 0 / 0.22) 55%,
+      rgb(0 0 0 / 0.5) 100%
     );
   }
 }
