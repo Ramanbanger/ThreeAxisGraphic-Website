@@ -2,6 +2,7 @@
 title: ANYO — van graphics
 client: Active Newcomer Youth Ottawa (ANYO)
 vehicleType: Minivan
+service: partial-wrap
 images:
   # Both frames cropped 31% off the top and 11% off the right: the top
   # carried two house numbers, the right edge a parked car's plate.

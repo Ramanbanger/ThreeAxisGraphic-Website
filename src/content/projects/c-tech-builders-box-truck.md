@@ -2,6 +2,7 @@
 title: C-Tech Builders — box truck
 client: C-Tech Builders
 vehicleType: Cube van
+service: full-wrap
 images:
   # NOTE: this "before" is an AI-generated clean plate (Gemini), not a
   # photograph — it carries a SynthID watermark and C2PA provenance.

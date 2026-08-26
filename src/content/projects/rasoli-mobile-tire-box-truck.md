@@ -2,6 +2,7 @@
 title: Rasoli Mobile Tire — box truck
 client: Rasoli Mobile Tire
 vehicleType: Cube van
+service: full-wrap
 images:
   # NOTE: this "before" is an AI-generated clean plate (Gemini), not a
   # photograph — it carries a SynthID watermark and C2PA provenance.
